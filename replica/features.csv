@@ -1,0 +1,24 @@
+feature,area,priority,original,clone,notes
+Dark sidebar navigation with 9 HMS modules,shell,must,yes,yes,Collapsible on desktop and drawer on mobile
+Top header with breadcrumb Ctrl+K search date and sync badge,shell,must,yes,yes,Includes interactive Ctrl+K command palette
+Help menu with tours shortcuts checklist and English/Marathi toggle,shell,should,yes,yes,Live English and Marathi language switch
+Status bell popover with 15 live operational counters,dashboard,must,yes,yes,Sum matches badge count 67
+User profile popover with Change Password and Sign out,auth,must,yes,yes,Interactive modal and sign-out view
+Dashboard Summary vs Today board sub-tabs,dashboard,must,yes,yes,Both tabs interactive
+Hero greeting banner with live OPD and IPD summary,dashboard,must,yes,yes,
+Setup 12/12 progress card and interactive checklist modal,onboarding,should,yes,yes,
+8 KPI summary cards with colored bottom accents,dashboard,must,yes,yes,
+Collection last 7 days bar chart,analytics,must,yes,yes,
+IPD occupancy donut chart and 4 ward progress bars,analytics,must,yes,yes,
+Doctor / department OPD queue status table,opd,must,yes,yes,7 doctors across 6 departments
+Recent activity auth timeline and Audit log drawer,security,must,yes,yes,
+Low-stock alerts card with View all navigation,pharmacy,must,yes,yes,
+Patient UHID registration and appointment check-in,reception,must,yes,yes,Full 7-section Register New Patient form + UHID generation + Patients directory
+Reception Desk (Find patient Appointments today Live OPD queue),reception,must,yes,yes,Interactive Desk with 6 mini stats and live doctor status cards
+Appointments 15-min slot schedule and booking workflow,reception,must,yes,yes,10 status cards 7 sub-tabs date stepper and 44-slot grid
+OPD Queue token management and fee collection,reception,must,yes,yes,5 KPI cards doctor filter tabs status pills and encounter lifecycle
+Doctor OPD consultation and Rx/Lab ordering,doctor,must,yes,no,Next module to build
+IPD admission bed allocation nurse and vitals tracking,ipd,must,yes,no,Next module to build
+Billing receipts and multi-mode collection,billing,must,yes,no,Next module to build
+Pharmacy Rx dispensing and inventory stock ledger,pharmacy,must,yes,no,Next module to build
+Laboratory sample receiving result entry and critical alerts,laboratory,must,yes,no,Next module to build
