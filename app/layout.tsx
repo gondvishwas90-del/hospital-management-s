@@ -14,9 +14,46 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+function resolveMetadataBase(): URL {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (siteUrl) {
+    return new URL(siteUrl.startsWith("http") ? siteUrl : `https://${siteUrl}`);
+  }
+  const prodHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (prodHost) {
+    return new URL(`https://${prodHost}`);
+  }
+  const vercelHost = process.env.VERCEL_URL?.trim();
+  if (vercelHost) {
+    return new URL(`https://${vercelHost}`);
+  }
+  return new URL("http://localhost:3000");
+}
+
+const SITE_TITLE = "HMS — Hospital Management System";
+const SITE_DESCRIPTION =
+  "Complete Hospital Management System for Reception Desk, UHID Registration, OPD Queues, IPD Wards, Billing, Pharmacy, and Laboratory.";
+
 export const metadata: Metadata = {
-  title: "HMS — Hospital Management System",
-  description: "Hospital Management System Command Dashboard & Clinical Operations",
+  metadataBase: resolveMetadataBase(),
+  title: {
+    default: SITE_TITLE,
+    template: "%s | HMS",
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: "HMS",
+  openGraph: {
+    type: "website",
+    siteName: "HMS",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    locale: "en_IN",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
