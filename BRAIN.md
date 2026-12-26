@@ -1,0 +1,81 @@
+# BRAIN.md — HMS (Hospital Management System)
+
+> Living project brain & technical memory. Update this file alongside `docs/` whenever modules, data models, routes, or architecture rules evolve.
+
+---
+
+## 1. Project Identity & Setup
+
+- **Brand Name**: **HMS** (Hospital Management System)
+- **Target UX Reference**: Clean-room replication of `https://sanehospital-f7685.web.app/` adapted to **HMS** branding (`admin@hms.local`, `HMS000078+` UHIDs).
+- **GitHub Repository**: `https://github.com/gondvishwas90-del/hospital-management-s.git` (`main` branch)
+- **Tech Stack**:
+  - Next.js `16.5.3` (App Router, Turbopack, `cacheComponents: true`, `partialPrefetching: true`)
+  - React `19.3.1` + TypeScript (`strict: true`, `@/*` → `./src/*`)
+  - Tailwind CSS `4.3.3` + `lucide-react`
+  - Font: `Plus Jakarta Sans` + `Geist Mono`
+
+---
+
+## 2. Architecture & Folder Rules
+
+All engineering rules and folder conventions live in:
+- [AGENTS.md](file:///C:/Hospital%20Management%20System/AGENTS.md) (Next.js 16 notices)
+- [.agents/AGENTS.md](file:///C:/Hospital%20Management%20System/.agents/AGENTS.md) (Layering, reuse, isolation, verification gate)
+- [.agents/rules/folder-structure.md](file:///C:/Hospital%20Management%20System/.agents/rules/folder-structure.md) (Exact `src/` layout & 9 separation-of-concerns rules)
+- [.agents/rules/code-reuse.md](file:///C:/Hospital%20Management%20System/.agents/rules/code-reuse.md) & [.agents/rules/bulk-edit-standards.md](file:///C:/Hospital%20Management%20System/.agents/rules/bulk-edit-standards.md)
+
+### Strict Data Flow
+```text
+src/app/dashboard/<module>/page.tsx  (Thin route orchestration)
+  -> _components/ or Feature View    (UI layout)
+  -> src/features/<module>/hooks/    (State & orchestration)
+  -> src/features/<module>/services/ (Pure domain logic, filters, mappers)
+  -> src/features/<module>/api/      (Typed API adapter)
+  -> src/lib/api/client.ts           (Global HTTP client)
+  -> src/types/ & src/lib/           (Shared types, validators, date-utils)
+```
+
+---
+
+## 3. Routes & Module Status
+
+| Module | Route(s) | Status | Key Features Built |
+| --- | --- | --- | --- |
+| **Root / Auth** | `/`, `/login`, `/opengraph-image`, `/twitter-image` | **Done** | `/` redirects to `/dashboard`; `/login` sign-in screen; `1200×630` dynamic OG/Twitter card + metadata |
+| **App Shell** | `src/app/dashboard/_components/` | **Done** | Dark navy sidebar (`#0C1322`, collapsible + mobile drawer), breadcrumb header, `Ctrl+K` global search, date pill, sync badge, Help (`?`) with **English / मराठी** switch & tour, Status Bell (`67`), User menu (`Change password`, `Sign out`) |
+| **Dashboard** | `/dashboard` | **Done** | `Summary` & `Today board` tabs, greeting hero banner, `100%` Setup `12/12` checklist modal, 8 KPI cards (`KpiCard`), 7-day collection chart, IPD occupancy donut (25 beds / 4 wards), Doctor queue table (7 doctors, 6 depts), Recent activity & Audit log modal, Low-stock alerts |
+| **Reception** | `/dashboard/reception`, `/dashboard/reception/new` | **Done** | 4 tabs: `Desk` (6 mini stats, Find patient, Appointments today, Live OPD queue), `Appointments` (10 status cards, 7 sub-tabs, `Alt+←/→/N`, 44-slot 15-min grid), `OPD Queue` (5 KPIs, doctor tabs, 7 status pills, token lifecycle & fee collection), `Patients` (5 KPIs, filters, directory table), 7-section `Register new patient` (`HMS000088+`) |
+| **Doctor** | `/dashboard/doctor` | **Stub** | Waiting/consultation workbench, Rx, Lab orders, IPD admission requests |
+| **IPD** | `/dashboard/ipd` | **Stub** | 4 wards / 25 beds (`General 0/7`, `Semi-Private 1/8`, `Private 1/2`, `ICU 2/8`), nurse assignment, vitals, rounds |
+| **Billing & Accounts** | `/dashboard/billing` | **Stub** | OPD/IPD/Lab/Rx invoicing, Cash/UPI/Card receipts, dues settlement |
+| **Medical / Pharmacy** | `/dashboard/pharmacy` | **Stub** | 7 pending Rx dispensing, batch inventory, low-stock & reorder management |
+| **Laboratory** | `/dashboard/laboratory` | **Stub** | 3 samples to receive, 19 pending orders, result verification, critical alerts |
+| **Reports** | `/dashboard/reports` | **Stub** | Operational, collection, stock, and audit reports |
+| **Setup** | `/dashboard/setup` | **Stub** | 12-step hospital masters, departments, doctors, wards, tariffs, roles |
+
+---
+
+## 4. Domain Rules & Operational Conventions
+
+- **UHID Format**: Sequential `HMS000078` → `HMS000087` (seed), new registrations start at `HMS000088+`.
+- **OPD Token Format**: Sequential `T-001`, `T-002`, ... with status lifecycle: `waiting` → `in-consultation` → `completed` (or `cancelled`).
+- **Doctors Seeded (7 across 6 departments)**:
+  - `Dr. Anil Mehta` (General Medicine — On OPD `09:00–20:00`, ₹500)
+  - `Dr. Priya Kulkarni` (Pediatrics, ₹500)
+  - `Dr. Rahul Deshmukh` (General Surgery, ₹600)
+  - `Dr. Sneha Patil` (Orthopedics, ₹600)
+  - `Dr. Kavita Joshi` (Obstetrics & Gynecology, ₹600)
+  - `Dr. Sameer Shah` (ENT, ₹450)
+  - `Narendra` (ENT — On OPD today `09:00–20:00`, ₹450)
+- **Live Cross-Module Sync**: Currently powered by `HmsContext` (`src/contexts/hms-context.tsx`) so registering a patient, creating an OPD visit, checking in an appointment, or collecting a fee immediately updates Dashboard KPIs, Doctor Queue table, 7-day Today bar, and `Ctrl+K` search. Future backend swaps in `src/features/<module>/api/` via `src/lib/api/client.ts`.
+- **Bilingual Support**: `English` (`en`) and `मराठी` (`mr`) via `src/lib/constants/hms-constants.ts`.
+
+---
+
+## 5. Verification Checklist (Before Every Commit/Push)
+
+1. Update relevant files in `docs/` and `BRAIN.md`.
+2. Run `node scripts/verify-structure.mjs`.
+3. Run `npx next typegen && npx tsc --noEmit`.
+4. Run `npm run lint` and `npm run build` with zero errors.

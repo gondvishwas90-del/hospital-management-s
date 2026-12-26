@@ -2,6 +2,7 @@
 
 1. **Layering Flow**:
    `Route (src/app/dashboard/<module>/page.tsx)` -> `Route UI (_components/)` or `Feature View` -> `Hook (src/features/<module>/hooks/)` -> `Service (src/features/<module>/services/)` -> `API (src/features/<module>/api/)` -> `Global Client (src/lib/api/)` -> `Types & Utils`.
+   See `.agents/rules/folder-structure.md` for the canonical directory tree and `BRAIN.md` for living project state.
 2. **Thin Pages**: `page.tsx` files perform orchestration/Suspense only — no raw API calls or heavy business logic.
 3. **Strict Reuse Priority**:
    1) Global shared component/utility (`src/components/ui/`, `src/components/shared/`, `src/components/kpi-card.tsx`, `src/lib/`, `src/hooks/`)
