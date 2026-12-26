@@ -1,5 +1,9 @@
 # HMS Changelog
 
+## 2026-12-26 — Medical / Pharmacy Module (`Pending Rx`, `Ward Indents`, `Counter Sale`, `Stock & Batches`, `Returns`)
+- Extended `HospitalConfig`, `src/types/hms.types.ts`, `src/lib/data/hms-seed.ts`, and `HmsContext` with batch-tracked `INITIAL_PHARMACY_INVENTORY` (14 medicines across `Main Pharmacy` & `OT Store` with HSN, MRP, purchase rate, GST%, expiry batches), `7` seeded `INITIAL_PENDING_RX_SEED` rows (`RX2026-00211..00217`), auto-routing of completed Doctor prescriptions into the Pharmacy queue, live `issueWardIndentFromPharmacy`, batch additions, stock adjustments, returns, and live Dashboard KPI sync (`Pending pharmacy Rx`, `Low-stock medicines`).
+- Added `src/features/pharmacy/` (`types`, `services`, `hooks`) and `src/app/dashboard/pharmacy/` route UI (`PharmacyModule`, `RxQueueTab`, `DispenseRxModal`, `PharmacyIndentsTab`, `StockBatchesTab`, `CounterAndReturnsTab`).
+
 ## 2026-12-26 — Billing & Accounts Full Suite (`Reports`, `Setup`, `Cash Desk`, `Sales & Purchase`, `Stock`)
 - Upgraded `Today` (`today-tab.tsx`) to the 4-column Cash Desk (`Bills to collect`, `IPD final bill / discharge`, `Refunds awaiting approval`, `My counter today` with `Close counter` & `Closing history` drawer).
 - Added `BillingReportsTab` (`billing-reports-tab.tsx`) with `COLLECTIONS`/`BOOKS`/`GST` Overview hub, `44`-report searchable directory (`BILLING_REPORTS_CATALOG`), and interactive Report Viewer (date preset chips, collapsible bar chart, CSV/Excel download, Print, and totals row).

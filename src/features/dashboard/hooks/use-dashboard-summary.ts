@@ -12,20 +12,39 @@ export function useDashboardSummary() {
     setAuditDrawerOpen,
     patients,
     encounters,
+    pharmacyRxQueue,
+    pharmacyInventory,
     collectionToday,
     receiptCountToday,
   } = useHms();
+
+  const pendingPharmacyRxCount = pharmacyRxQueue.filter(
+    (r) => r.status === "Pending" || r.status === "Partial"
+  ).length;
+  const lowStockMedicinesCount = pharmacyInventory.filter(
+    (m) => m.stock <= m.reorderLevel
+  ).length;
 
   const summary = useMemo(
     () =>
       computeDashboardSummary({
         patients,
         encounters,
+        pendingPharmacyRxCount,
+        lowStockMedicinesCount,
         collectionToday,
         receiptCountToday,
         currencySymbol: config.currencySymbol,
       }),
-    [collectionToday, config.currencySymbol, encounters, patients, receiptCountToday]
+    [
+      collectionToday,
+      config.currencySymbol,
+      encounters,
+      lowStockMedicinesCount,
+      patients,
+      pendingPharmacyRxCount,
+      receiptCountToday,
+    ]
   );
 
   return {

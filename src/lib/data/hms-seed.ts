@@ -16,6 +16,9 @@ import type {
   NurseRecord,
   PatientBillRecord,
   PatientRecord,
+  PharmacyMedicineItem,
+  PharmacyReturnRecord,
+  PharmacyRxQueueItem,
   PrescriptionTemplate,
   PurchaseInvoiceRecord,
   SupplierPayableRecord,
@@ -706,3 +709,164 @@ export const BILLING_REPORTS_CATALOG: BillingReportDef[] = [
   { id: "gst-summary", title: "GST summary", category: "Accounts & GST", overviewGroup: "GST", description: "Output GST, Input Credit & Net GST payable." },
   { id: "ledger-book", title: "Ledger", category: "Accounts & GST", overviewGroup: "BOOKS", description: "Account statement and running Dr/Cr balances." },
 ];
+
+export const INITIAL_PHARMACY_INVENTORY: PharmacyMedicineItem[] = MEDICINES_MASTER.map(
+  (m, idx) => {
+    const mrp = idx === 1 ? 185 : idx === 2 ? 115 : idx === 5 ? 140 : 48 + idx * 9;
+    const purchaseRate = Math.round(mrp * 0.72 * 100) / 100;
+    const gstPercent = idx % 3 === 0 ? 5 : 12;
+    const isNearExpiry = idx === 2 || idx === 6;
+    const isExpired = idx === 9;
+    return {
+      ...m,
+      hsn: `3004${String(10 + idx).padStart(2, "0")}`,
+      mrp,
+      purchaseRate,
+      gstPercent,
+      batches:
+        m.stock > 0
+          ? [
+              {
+                id: `bat_${m.id}_1`,
+                medicineId: m.id,
+                batchNo: `B${240 + idx}`,
+                expiryDate: isExpired ? "2026-11" : isNearExpiry ? "2027-02" : "2028-06",
+                store: idx % 4 === 0 ? "OT Store" : "Main Pharmacy",
+                mrp,
+                purchaseRate,
+                gstPercent,
+                qtyAvailable: m.stock,
+              },
+            ]
+          : [],
+    };
+  }
+);
+
+export const INITIAL_PENDING_RX_SEED: PharmacyRxQueueItem[] = [
+  {
+    id: "rxq_1",
+    rxNumber: "RX2026-00211",
+    patientId: "p9",
+    patientName: "narendra",
+    uhid: "HMS000086",
+    mobile: "7666257192",
+    doctorId: "d1",
+    doctorName: "Dr. Anil Mehta",
+    department: "General Medicine",
+    date: "2026-12-24",
+    time: "09:15 AM",
+    status: "Pending",
+    items: [
+      { id: "rxl1", medicineId: "med2", name: "Augmentin 625", dose: "1 tab", frequency: "1-0-1", days: 5, prescribedQty: 10, dispensedQty: 0, unitPrice: 185, gstPercent: 12 },
+      { id: "rxl2", medicineId: "med4", name: "Pan 40", dose: "1 tab", frequency: "1-0-0", days: 5, prescribedQty: 5, dispensedQty: 0, unitPrice: 75, gstPercent: 5 },
+    ],
+  },
+  {
+    id: "rxq_2",
+    rxNumber: "RX2026-00212",
+    patientId: "p8",
+    patientName: "Aniket Joshi",
+    uhid: "HMS000085",
+    mobile: "9876543211",
+    doctorId: "d1",
+    doctorName: "Dr. Anil Mehta",
+    department: "General Medicine",
+    date: "2026-12-24",
+    time: "09:40 AM",
+    status: "Pending",
+    items: [
+      { id: "rxl3", medicineId: "med7", name: "Montair LC", dose: "1 tab", frequency: "0-0-1", days: 10, prescribedQty: 10, dispensedQty: 0, unitPrice: 102, gstPercent: 5 },
+    ],
+  },
+  {
+    id: "rxq_3",
+    rxNumber: "RX2026-00213",
+    patientId: "p7",
+    patientName: "demo",
+    uhid: "HMS000084",
+    mobile: "9999999999",
+    doctorId: "d7",
+    doctorName: "Narendra",
+    department: "ENT",
+    date: "2026-12-24",
+    time: "10:05 AM",
+    status: "Pending",
+    hasScannedRx: true,
+    items: [
+      { id: "rxl4", medicineId: "med3", name: "Azithral 500", dose: "1 tab", frequency: "1-0-0", days: 3, prescribedQty: 3, dispensedQty: 0, unitPrice: 115, gstPercent: 12 },
+      { id: "rxl5", medicineId: "med6", name: "Benadryl", dose: "10 ml", frequency: "1-1-1", days: 5, prescribedQty: 1, dispensedQty: 0, unitPrice: 140, gstPercent: 12 },
+    ],
+  },
+  {
+    id: "rxq_4",
+    rxNumber: "RX2026-00214",
+    patientId: "p2",
+    patientName: "Meena Kulkarni",
+    uhid: "HMS000079",
+    mobile: "9850778899",
+    doctorId: "d2",
+    doctorName: "Dr. Priya Kulkarni",
+    department: "Pediatrics",
+    date: "2026-12-24",
+    time: "10:22 AM",
+    status: "Pending",
+    items: [
+      { id: "rxl6", medicineId: "med8", name: "Ondem 4", dose: "1 tab", frequency: "1-0-1", days: 3, prescribedQty: 6, dispensedQty: 0, unitPrice: 111, gstPercent: 12 },
+    ],
+  },
+  {
+    id: "rxq_5",
+    rxNumber: "RX2026-00215",
+    patientId: "p1",
+    patientName: "Amit Kale",
+    uhid: "HMS000078",
+    mobile: "9422001122",
+    doctorId: "d4",
+    doctorName: "Dr. Sneha Patil",
+    department: "Orthopedics",
+    date: "2026-12-24",
+    time: "11:00 AM",
+    status: "Pending",
+    items: [
+      { id: "rxl7", medicineId: "med12", name: "Shelcal 500", dose: "1 tab", frequency: "0-1-0", days: 15, prescribedQty: 15, dispensedQty: 0, unitPrice: 147, gstPercent: 5 },
+    ],
+  },
+  {
+    id: "rxq_6",
+    rxNumber: "RX2026-00216",
+    patientId: "p6",
+    patientName: "naredra",
+    uhid: "HMS000083",
+    mobile: "9876543210",
+    doctorId: "d1",
+    doctorName: "Dr. Anil Mehta",
+    department: "General Medicine",
+    date: "2026-12-24",
+    time: "11:30 AM",
+    status: "Pending",
+    items: [
+      { id: "rxl8", medicineId: "med5", name: "Amlong 5", dose: "1 tab", frequency: "1-0-0", days: 30, prescribedQty: 30, dispensedQty: 0, unitPrice: 84, gstPercent: 12 },
+    ],
+  },
+  {
+    id: "rxq_7",
+    rxNumber: "RX2026-00217",
+    patientId: "p5",
+    patientName: "Ramesh Shinde",
+    uhid: "HMS000082",
+    mobile: "9822114455",
+    doctorId: "d1",
+    doctorName: "Dr. Anil Mehta",
+    department: "General Medicine",
+    date: "2026-12-24",
+    time: "12:00 PM",
+    status: "Pending",
+    items: [
+      { id: "rxl9", medicineId: "med11", name: "Telma 40", dose: "1 tab", frequency: "1-0-0", days: 15, prescribedQty: 15, dispensedQty: 0, unitPrice: 138, gstPercent: 12 },
+      { id: "rxl10", medicineId: "med13", name: "Meftal Spas", dose: "1 tab", frequency: "1-0-1", days: 3, prescribedQty: 6, dispensedQty: 0, unitPrice: 156, gstPercent: 5 },
+    ],
+  },
+];
+
+export const INITIAL_PHARMACY_RETURNS: PharmacyReturnRecord[] = [];

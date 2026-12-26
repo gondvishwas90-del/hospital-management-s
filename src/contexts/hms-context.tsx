@@ -21,6 +21,9 @@ import {
   INITIAL_EXPENSES_SEED,
   INITIAL_NURSES,
   INITIAL_PATIENTS,
+  INITIAL_PENDING_RX_SEED,
+  INITIAL_PHARMACY_INVENTORY,
+  INITIAL_PHARMACY_RETURNS,
   INITIAL_PURCHASES_SEED,
   INITIAL_RECEIPTS_SEED,
   INITIAL_VOUCHERS_SEED,
@@ -57,6 +60,11 @@ import type {
   PatientGender,
   PatientRecord,
   PaymentMode,
+  PharmacyBatchItem,
+  PharmacyMedicineItem,
+  PharmacyReturnRecord,
+  PharmacyRxQueueItem,
+  PharmacyStore,
   PrescriptionRoute,
   PrescriptionTemplate,
   PurchaseInvoiceRecord,
@@ -350,6 +358,45 @@ interface HmsContextValue {
     openingSide: "Dr" | "Cr";
   }) => AccountLedgerItem;
   closeCashCounter: (note?: string) => CounterClosingRecord;
+  pharmacyInventory: PharmacyMedicineItem[];
+  pharmacyRxQueue: PharmacyRxQueueItem[];
+  pharmacyReturns: PharmacyReturnRecord[];
+  dispensePrescription: (input: {
+    rxId: string;
+    lines: Array<{
+      lineId: string;
+      dispenseQty: number;
+      batchNo?: string;
+      substituteName?: string;
+      substituteReason?: string;
+    }>;
+    paymentMode: BillingPaymentMode;
+    discount: number;
+    amountPaid: number;
+  }) => PatientBillRecord | null;
+  issueWardIndentFromPharmacy: (input: {
+    wardPatientId: string;
+    indentId: string;
+    issueQty: number;
+  }) => void;
+  addMedicineBatch: (input: {
+    medicineId: string;
+    batchNo: string;
+    expiryDate: string;
+    store: PharmacyStore;
+    mrp: number;
+    purchaseRate: number;
+    qty: number;
+  }) => void;
+  adjustMedicineStock: (medicineId: string, delta: number) => void;
+  recordPharmacyReturn: (input: {
+    partyName: string;
+    source: "Counter" | "Ward Return";
+    medicineId: string;
+    qty: number;
+    refundAmount: number;
+    reason: string;
+  }) => void;
 }
 
 const HmsContext = createContext<HmsContextValue | null>(null);
@@ -389,6 +436,15 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
   const [purchases, setPurchases] = useState<PurchaseInvoiceRecord[]>(INITIAL_PURCHASES_SEED);
   const [accountLedgers, setAccountLedgers] = useState<AccountLedgerItem[]>(ACCOUNTS_LEDGERS_SEED);
   const [counterClosings, setCounterClosings] = useState<CounterClosingRecord[]>(INITIAL_COUNTER_CLOSINGS);
+  const [pharmacyInventory, setPharmacyInventory] = useState<PharmacyMedicineItem[]>(
+    INITIAL_PHARMACY_INVENTORY
+  );
+  const [pharmacyRxQueue, setPharmacyRxQueue] = useState<PharmacyRxQueueItem[]>(
+    INITIAL_PENDING_RX_SEED
+  );
+  const [pharmacyReturns, setPharmacyReturns] = useState<PharmacyReturnRecord[]>(
+    INITIAL_PHARMACY_RETURNS
+  );
   const [cashInHand, setCashInHand] = useState(INITIAL_ACCOUNTS_LEDGER.cashInHand);
   const [bankBalance, setBankBalance] = useState(INITIAL_ACCOUNTS_LEDGER.bankBalance);
   const [nextUhidSeq, setNextUhidSeq] = useState(88);
@@ -673,6 +729,51 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
           )
         );
       }
+      if (draft.prescription.length > 0 || draft.scannedImages.length > 0) {
+        const patient = patients.find((p) => p.id === draft.patientId);
+        const doctor = DOCTORS_MASTER.find((d) => d.id === draft.doctorId);
+        if (patient && doctor) {
+          const timeNow = new Date().toLocaleTimeString(config.currencyLocale, {
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+          setPharmacyRxQueue((prev) => [
+            {
+              id: `rxq_${Date.now()}`,
+              rxNumber: `RX2026-${String(prev.length + 212).padStart(5, "0")}`,
+              encounterId: draft.encounterId,
+              patientId: patient.id,
+              patientName: patient.fullName,
+              uhid: patient.uhid,
+              mobile: patient.mobile,
+              doctorId: doctor.id,
+              doctorName: doctor.name,
+              department: doctor.department,
+              date: TODAY_ISO,
+              time: timeNow,
+              status: "Pending",
+              hasScannedRx: draft.scannedImages.length > 0,
+              scannedImages: draft.scannedImages,
+              items: draft.prescription.map((p, idx) => {
+                const inv = pharmacyInventory.find((m) => m.id === p.medicineId);
+                return {
+                  id: `rxl_${Date.now()}_${idx}`,
+                  medicineId: p.medicineId,
+                  name: p.name,
+                  dose: p.dose,
+                  frequency: p.frequency,
+                  days: p.days,
+                  prescribedQty: Math.max(1, p.days),
+                  dispensedQty: 0,
+                  unitPrice: inv?.mrp ?? 85,
+                  gstPercent: inv?.gstPercent ?? 12,
+                };
+              }),
+            },
+            ...prev,
+          ]);
+        }
+      }
       if (draft.recommendIpd && draft.admissionReason.trim()) {
         const patient = patients.find((p) => p.id === draft.patientId);
         const doctor = DOCTORS_MASTER.find((d) => d.id === draft.doctorId);
@@ -695,7 +796,7 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [config.currencyLocale, patients]
+    [config.currencyLocale, patients, pharmacyInventory]
   );
 
   const transferEncounterDoctor = useCallback(
@@ -1770,6 +1871,234 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
     [config.adminName, config.currencyLocale, receipts]
   );
 
+  const dispensePrescription = useCallback(
+    (input: {
+      rxId: string;
+      lines: Array<{
+        lineId: string;
+        dispenseQty: number;
+        batchNo?: string;
+        substituteName?: string;
+        substituteReason?: string;
+      }>;
+      paymentMode: BillingPaymentMode;
+      discount: number;
+      amountPaid: number;
+    }): PatientBillRecord | null => {
+      const target = pharmacyRxQueue.find((r) => r.id === input.rxId);
+      if (!target) return null;
+
+      const updatedItems = target.items.map((it) => {
+        const req = input.lines.find((l) => l.lineId === it.id);
+        if (!req) return it;
+        return {
+          ...it,
+          dispensedQty: Math.min(it.prescribedQty, Math.max(0, req.dispenseQty)),
+          batchNo: req.batchNo ?? it.batchNo,
+          substituteName: req.substituteName,
+          substituteReason: req.substituteReason,
+        };
+      });
+
+      const billLines: BillLineItem[] = updatedItems
+        .filter((it) => it.dispensedQty > 0)
+        .map((it) => ({
+          id: `phb_${it.id}`,
+          serviceId: it.medicineId,
+          serviceName: it.substituteName ? `${it.substituteName} (Sub: ${it.name})` : it.name,
+          category: "Pharmacy",
+          qty: it.dispensedQty,
+          rate: it.unitPrice,
+          discount: 0,
+          gstPercent: it.gstPercent,
+        }));
+
+      // Deduct stock from pharmacyInventory
+      setPharmacyInventory((prev) =>
+        prev.map((med) => {
+          const used = updatedItems
+            .filter((it) => it.medicineId === med.id)
+            .reduce((s, it) => s + it.dispensedQty, 0);
+          if (used <= 0) return med;
+          const nextStock = Math.max(0, med.stock - used);
+          let rem = used;
+          const nextBatches = med.batches.map((b) => {
+            if (rem <= 0) return b;
+            const take = Math.min(b.qtyAvailable, rem);
+            rem -= take;
+            return { ...b, qtyAvailable: b.qtyAvailable - take };
+          });
+          return { ...med, stock: nextStock, batches: nextBatches };
+        })
+      );
+
+      const subTotal = billLines.reduce(
+        (s, l) => s + Math.round(l.qty * l.rate * (1 + l.gstPercent / 100) * 100) / 100,
+        0
+      );
+      const net = Math.max(0, Math.round((subTotal - input.discount) * 100) / 100);
+
+      let createdBill: PatientBillRecord | null = null;
+      if (billLines.length > 0) {
+        createdBill = saveBillOrDraft({
+          patientId: target.patientId,
+          encounterId: target.encounterId,
+          items: billLines,
+          subTotal,
+          discountValue: input.discount,
+          discountUnit: "flat",
+          discountAmount: input.discount,
+          netPayable: net,
+          amountReceived: input.amountPaid,
+          paymentMode: input.paymentMode,
+        });
+      }
+
+      const allDispensed = updatedItems.every((it) => it.dispensedQty >= it.prescribedQty);
+      const anyDispensed = updatedItems.some((it) => it.dispensedQty > 0);
+      const nextStatus: PharmacyRxQueueItem["status"] = allDispensed
+        ? "Dispensed"
+        : anyDispensed
+        ? "Partial"
+        : target.status;
+
+      setPharmacyRxQueue((prev) =>
+        prev.map((r) =>
+          r.id === target.id
+            ? {
+                ...r,
+                status: nextStatus,
+                items: updatedItems,
+                billNumber: createdBill?.billNumber ?? r.billNumber,
+                paidAmount: createdBill?.amountReceived ?? r.paidAmount,
+              }
+            : r
+        )
+      );
+
+      return createdBill;
+    },
+    [pharmacyRxQueue, saveBillOrDraft]
+  );
+
+  const issueWardIndentFromPharmacy = useCallback(
+    (input: { wardPatientId: string; indentId: string; issueQty: number }) => {
+      let medNameToDeduct = "";
+      setWardPatients((prev) =>
+        prev.map((wp) => {
+          if (wp.id !== input.wardPatientId) return wp;
+          return {
+            ...wp,
+            medicinesLast24h: wp.medicinesLast24h.map((m) => {
+              if (m.id !== input.indentId) return m;
+              medNameToDeduct = m.medicineName;
+              const nextIssued = (m.issuedQty ?? 0) + input.issueQty;
+              return {
+                ...m,
+                issuedQty: nextIssued,
+                status: nextIssued >= (m.qty ?? 1) ? "Issued" : "Sent",
+              };
+            }),
+          };
+        })
+      );
+
+      if (medNameToDeduct && input.issueQty > 0) {
+        setPharmacyInventory((prev) =>
+          prev.map((med) =>
+            med.name.toLowerCase() === medNameToDeduct.toLowerCase()
+              ? { ...med, stock: Math.max(0, med.stock - input.issueQty) }
+              : med
+          )
+        );
+      }
+    },
+    []
+  );
+
+  const addMedicineBatch = useCallback(
+    (input: {
+      medicineId: string;
+      batchNo: string;
+      expiryDate: string;
+      store: PharmacyStore;
+      mrp: number;
+      purchaseRate: number;
+      qty: number;
+    }) => {
+      if (input.qty <= 0) return;
+      setPharmacyInventory((prev) =>
+        prev.map((med) => {
+          if (med.id !== input.medicineId) return med;
+          const newBatch: PharmacyBatchItem = {
+            id: `bat_${Date.now()}`,
+            medicineId: med.id,
+            batchNo: input.batchNo.trim(),
+            expiryDate: input.expiryDate,
+            store: input.store,
+            mrp: input.mrp,
+            purchaseRate: input.purchaseRate,
+            gstPercent: med.gstPercent,
+            qtyAvailable: input.qty,
+          };
+          return {
+            ...med,
+            mrp: input.mrp,
+            purchaseRate: input.purchaseRate,
+            stock: med.stock + input.qty,
+            batches: [newBatch, ...med.batches],
+          };
+        })
+      );
+    },
+    []
+  );
+
+  const adjustMedicineStock = useCallback((medicineId: string, delta: number) => {
+    setPharmacyInventory((prev) =>
+      prev.map((med) =>
+        med.id === medicineId
+          ? { ...med, stock: Math.max(0, med.stock + delta) }
+          : med
+      )
+    );
+  }, []);
+
+  const recordPharmacyReturn = useCallback(
+    (input: {
+      partyName: string;
+      source: "Counter" | "Ward Return";
+      medicineId: string;
+      qty: number;
+      refundAmount: number;
+      reason: string;
+    }) => {
+      const med = pharmacyInventory.find((m) => m.id === input.medicineId);
+      if (!med || input.qty <= 0) return;
+      setPharmacyInventory((prev) =>
+        prev.map((m) =>
+          m.id === input.medicineId ? { ...m, stock: m.stock + input.qty } : m
+        )
+      );
+      setCashInHand((c) => Math.max(0, c - Math.max(0, input.refundAmount)));
+      setPharmacyReturns((prev) => [
+        {
+          id: `ret_${Date.now()}`,
+          returnNumber: `RET2026-${String(prev.length + 1).padStart(4, "0")}`,
+          date: TODAY_ISO,
+          partyName: input.partyName.trim() || "Walk-in",
+          source: input.source,
+          medicineName: med.name,
+          qty: input.qty,
+          refundAmount: input.refundAmount,
+          reason: input.reason.trim(),
+        },
+        ...prev,
+      ]);
+    },
+    [pharmacyInventory]
+  );
+
   const { collectionToday, receiptCountToday } = useMemo(() => {
     const paidList = encounters.filter((e) => e.paid && e.status !== "cancelled");
     const todayPatientReceipts = receipts.filter(
@@ -1894,6 +2223,14 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
         recordPurchaseInvoice,
         addCustomLedger,
         closeCashCounter,
+        pharmacyInventory,
+        pharmacyRxQueue,
+        pharmacyReturns,
+        dispensePrescription,
+        issueWardIndentFromPharmacy,
+        addMedicineBatch,
+        adjustMedicineStock,
+        recordPharmacyReturn,
       }}
     >
       {children}

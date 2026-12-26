@@ -629,6 +629,77 @@ export interface BillingReportDef {
   description: string;
 }
 
+export type PharmacyStore = "Main Pharmacy" | "OT Store" | "Ward Sub-Store";
+
+export interface PharmacyBatchItem {
+  id: string;
+  medicineId: string;
+  batchNo: string;
+  expiryDate: string; // YYYY-MM
+  store: PharmacyStore;
+  mrp: number;
+  purchaseRate: number;
+  gstPercent: number;
+  qtyAvailable: number;
+}
+
+export interface PharmacyMedicineItem extends MedicineMasterItem {
+  hsn: string;
+  mrp: number;
+  purchaseRate: number;
+  gstPercent: number;
+  batches: PharmacyBatchItem[];
+}
+
+export interface PharmacyRxLine {
+  id: string;
+  medicineId: string;
+  name: string;
+  dose: string;
+  frequency: string;
+  days: number;
+  prescribedQty: number;
+  dispensedQty: number;
+  substituteName?: string;
+  substituteReason?: string;
+  batchNo?: string;
+  unitPrice: number;
+  gstPercent: number;
+}
+
+export interface PharmacyRxQueueItem {
+  id: string;
+  rxNumber: string;
+  encounterId?: string;
+  patientId: string;
+  patientName: string;
+  uhid: string;
+  mobile: string;
+  doctorId: string;
+  doctorName: string;
+  department: string;
+  date: string;
+  time: string;
+  status: "Pending" | "Partial" | "Dispensed" | "Cancelled";
+  hasScannedRx?: boolean;
+  scannedImages?: string[];
+  items: PharmacyRxLine[];
+  billNumber?: string;
+  paidAmount?: number;
+}
+
+export interface PharmacyReturnRecord {
+  id: string;
+  returnNumber: string;
+  date: string;
+  partyName: string;
+  source: "Counter" | "Ward Return";
+  medicineName: string;
+  qty: number;
+  refundAmount: number;
+  reason: string;
+}
+
 export interface ApiResponse<T> {
   ok: boolean;
   data: T;

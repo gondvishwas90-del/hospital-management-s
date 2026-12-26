@@ -21,6 +21,8 @@ export const BASE_DASHBOARD_KPIS: DashboardKpiConfig[] = [
 export function computeDashboardSummary(params: {
   patients: PatientRecord[];
   encounters: OpdEncounterRecord[];
+  pendingPharmacyRxCount?: number;
+  lowStockMedicinesCount?: number;
   collectionToday: number;
   receiptCountToday: number;
   currencySymbol?: string;
@@ -28,6 +30,8 @@ export function computeDashboardSummary(params: {
   const {
     patients,
     encounters,
+    pendingPharmacyRxCount,
+    lowStockMedicinesCount,
     collectionToday,
     receiptCountToday,
     currencySymbol = "₹",
@@ -41,6 +45,12 @@ export function computeDashboardSummary(params: {
     if (kpi.id === "opd") return { ...kpi, value: String(activeEncounters.length) };
     if (kpi.id === "collection") {
       return { ...kpi, value: formatMoney(collectionToday, currencySymbol) };
+    }
+    if (kpi.id === "pharmacy" && typeof pendingPharmacyRxCount === "number") {
+      return { ...kpi, value: String(pendingPharmacyRxCount) };
+    }
+    if (kpi.id === "lowStock" && typeof lowStockMedicinesCount === "number") {
+      return { ...kpi, value: String(lowStockMedicinesCount) };
     }
     return kpi;
   });
