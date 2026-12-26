@@ -75,16 +75,16 @@ export function AppointmentsTab({
   );
 
   const statusCards = [
-    { key: "all" as const, label: "Today's appointments", value: counts.today, icon: Calendar, tone: "bg-blue-50 text-blue-600" },
-    { key: "booked" as const, label: "Booked", value: counts.booked, icon: Calendar, tone: "bg-sky-50 text-sky-600" },
-    { key: "confirmed" as const, label: "Confirmed", value: counts.confirmed, icon: CalendarCheck, tone: "bg-blue-50 text-blue-600" },
-    { key: "checked-in" as const, label: "Checked-in", value: counts.checkedIn, icon: UserCheck, tone: "bg-violet-50 text-violet-600" },
-    { key: "waiting" as const, label: "Waiting", value: counts.waiting, icon: Hourglass, tone: "bg-amber-50 text-amber-500" },
-    { key: "in-consultation" as const, label: "In consultation", value: counts.inConsultation, icon: BriefcaseMedical, tone: "bg-indigo-50 text-indigo-600" },
-    { key: "completed" as const, label: "Completed", value: counts.completed, icon: CheckCircle2, tone: "bg-emerald-50 text-emerald-600" },
-    { key: "cancelled" as const, label: "Cancelled", value: counts.cancelled, icon: CalendarX, tone: "bg-rose-50 text-rose-500" },
-    { key: "no-show" as const, label: "No-show", value: counts.noShow, icon: UserX, tone: "bg-red-50 text-red-500" },
-    { key: "follow-up" as const, label: "Follow-ups due", value: counts.followUps, icon: CalendarClock, tone: "bg-amber-50 text-amber-600" },
+    { key: "all" as const, label: "Today's appointments", value: counts.today, icon: Calendar },
+    { key: "booked" as const, label: "Booked", value: counts.booked, icon: Calendar },
+    { key: "confirmed" as const, label: "Confirmed", value: counts.confirmed, icon: CalendarCheck },
+    { key: "checked-in" as const, label: "Checked-in", value: counts.checkedIn, icon: UserCheck },
+    { key: "waiting" as const, label: "Waiting", value: counts.waiting, icon: Hourglass },
+    { key: "in-consultation" as const, label: "In consultation", value: counts.inConsultation, icon: BriefcaseMedical },
+    { key: "completed" as const, label: "Completed", value: counts.completed, icon: CheckCircle2 },
+    { key: "cancelled" as const, label: "Cancelled", value: counts.cancelled, icon: CalendarX },
+    { key: "no-show" as const, label: "No-show", value: counts.noShow, icon: UserX },
+    { key: "follow-up" as const, label: "Follow-ups due", value: counts.followUps, icon: CalendarClock },
   ];
 
   const scheduleDoctors = useMemo(() => {
@@ -138,34 +138,36 @@ export function AppointmentsTab({
                 setStatusFilter(card.key);
                 if (card.key !== "all") setSubView("list");
               }}
-              className={`flex min-w-[148px] items-center justify-between gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left shadow-2xs transition ${
-                active ? "border-blue-400 bg-blue-50/40" : "border-slate-200/80 bg-white hover:border-blue-300"
+              className={`flex min-w-[148px] items-center justify-between gap-2.5 rounded-[20px] px-3.5 py-2.5 text-left shadow-[var(--fy-shadow)] transition ${
+                active
+                  ? "bg-[var(--fy-soft)] ring-2 ring-[var(--fy-600)]"
+                  : "bg-card hover:-translate-y-0.5"
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${card.tone}`}>
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fy-soft)] text-[var(--fy-text)]">
                   <Icon className="h-4 w-4" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold leading-tight text-slate-900">{card.value}</div>
-                  <div className="text-[11px] text-slate-500">{card.label}</div>
+                  <div className="text-sm font-bold leading-tight text-foreground">{card.value}</div>
+                  <div className="text-[11px] text-muted-foreground">{card.label}</div>
                 </div>
               </div>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
             </button>
           );
         })}
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 rounded-full bg-card p-1 shadow-[var(--fy-shadow)]">
           {subTabs.map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setSubView(tab.id)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                subView === tab.id ? "bg-[#DCE7FA] text-slate-900" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                subView === tab.id ? "fy-primary text-[#f2f8f4]" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {tab.label}
@@ -178,42 +180,37 @@ export function AppointmentsTab({
             <button
               type="button"
               onClick={() => setSelectedDate((d) => shiftIsoDate(d, -1))}
-              className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-200/70"
+              className="rounded-full bg-card p-2 text-foreground shadow-2xs hover:bg-[var(--fy-soft)]"
               aria-label="Previous day"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-800">
-              <Calendar className="h-3.5 w-3.5 text-blue-600" />
+            <div className="inline-flex items-center gap-2 rounded-full bg-card px-3.5 py-2 text-xs font-semibold text-foreground shadow-[var(--fy-shadow)]">
+              <Calendar className="h-3.5 w-3.5 text-[var(--fy-mark)]" />
               <span>{formatDateLabel(selectedDate)}</span>
             </div>
             <button
               type="button"
               onClick={() => setSelectedDate((d) => shiftIsoDate(d, 1))}
-              className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-200/70"
+              className="rounded-full bg-card p-2 text-foreground shadow-2xs hover:bg-[var(--fy-soft)]"
               aria-label="Next day"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="relative">
-            <span className="absolute -top-2 left-3 bg-[#F5F7FA] px-1 text-[10px] font-semibold text-blue-700">
-              Doctor
-            </span>
-            <select
-              value={selectedDoctorId}
-              onChange={(e) => setSelectedDoctorId(e.target.value)}
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-blue-500"
-            >
-              <option value="all">All doctors</option>
-              {DOCTORS_MASTER.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <select
+            value={selectedDoctorId}
+            onChange={(e) => setSelectedDoctorId(e.target.value)}
+            className="rounded-full bg-card px-4 py-2 text-xs font-semibold text-foreground shadow-[var(--fy-shadow)] outline-none focus:ring-2 focus:ring-[var(--fy-600)]"
+          >
+            <option value="all">All doctors</option>
+            {DOCTORS_MASTER.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
@@ -224,10 +221,10 @@ export function AppointmentsTab({
               (a) => a.doctorId === doc.id && a.status !== "cancelled"
             );
             return (
-              <div key={doc.id} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+              <div key={doc.id} className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)]">
                 <div className="mb-4">
-                  <h3 className="text-sm font-bold text-slate-900">{doc.name}</h3>
-                  <p className="text-xs text-slate-500">
+                  <h3 className="text-base font-semibold text-foreground">{doc.name}</h3>
+                  <p className="text-xs text-muted-foreground">
                     {doc.department} · {doc.opdWindow} · {docAppts.length}/{STANDARD_OPD_SLOTS.length} booked
                   </p>
                 </div>
@@ -244,14 +241,14 @@ export function AppointmentsTab({
                             onOpenBooking({ doctorId: doc.id, timeSlot: slot, date: selectedDate });
                           }
                         }}
-                        className={`rounded-xl border px-2.5 py-2 text-left transition ${
+                        className={`rounded-[14px] px-2.5 py-2 text-left transition ${
                           booked
-                            ? "border-blue-300 bg-blue-50/70"
-                            : "border-slate-200/80 bg-slate-50/40 hover:border-blue-400 hover:bg-white"
+                            ? "bg-[var(--fy-soft)] ring-1 ring-[var(--fy-600)]"
+                            : "bg-muted hover:bg-[var(--fy-soft)]"
                         }`}
                       >
-                        <div className="text-[11px] font-semibold text-slate-800">{slot}</div>
-                        <div className="mt-0.5 truncate text-[11px] text-slate-500">
+                        <div className="text-[11px] font-semibold text-foreground">{slot}</div>
+                        <div className="mt-0.5 truncate text-[11px] text-muted-foreground">
                           {booked ? booked.patientName : "—"}
                         </div>
                       </button>
@@ -263,20 +260,20 @@ export function AppointmentsTab({
           })}
         </div>
       ) : subView === "doctor-schedules" ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-          <h3 className="text-sm font-bold text-slate-900">Doctor OPD Schedules</h3>
-          <div className="mt-4 divide-y divide-slate-100">
+        <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)]">
+          <h3 className="text-sm font-bold text-foreground">Doctor OPD Schedules</h3>
+          <div className="mt-4 divide-y divide-border/70">
             {DOCTORS_MASTER.map((d) => (
               <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
                 <div>
-                  <div className="font-bold text-slate-900">{d.name}</div>
-                  <div className="text-slate-500">
+                  <div className="font-bold text-foreground">{d.name}</div>
+                  <div className="text-muted-foreground">
                     {d.department} · Window: {d.opdWindow} · Fee: ₹{d.consultationFee}
                   </div>
                 </div>
                 <span
                   className={`rounded-full px-3 py-1 font-semibold ${
-                    d.isOnOpd ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
+                    d.isOnOpd ? "bg-[var(--fy-soft)] text-[var(--fy-text)]" : "bg-muted text-muted-foreground"
                   }`}
                 >
                   {d.isOnOpd ? d.opdBadge : "Not in OPD now"}
@@ -286,31 +283,31 @@ export function AppointmentsTab({
           </div>
         </div>
       ) : (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+        <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)]">
           {filteredListAppointments.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
-              <Calendar className="mb-2 h-6 w-6 text-slate-400" />
-              <p className="text-xs font-medium text-slate-500">
+              <Calendar className="mb-2 h-6 w-6 text-muted-foreground" />
+              <p className="text-xs font-medium text-muted-foreground">
                 No appointments in &ldquo;{subView}&rdquo; for {formatDateLabel(selectedDate)}.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-border/70">
               {filteredListAppointments.map((a) => (
                 <div key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
                   <div>
-                    <div className="font-bold text-slate-900">
+                    <div className="font-bold text-foreground">
                       {a.timeSlot} · {a.patientName}{" "}
-                      <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                      <span className="rounded-full bg-[var(--fy-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--fy-text)]">
                         {a.uhid}
                       </span>
                     </div>
-                    <div className="mt-0.5 text-slate-500">
+                    <div className="mt-0.5 text-muted-foreground">
                       {a.doctorName} ({a.department}) · {a.mobile}
                     </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold capitalize text-slate-700">
+                    <span className="rounded-full bg-muted px-2.5 py-1 font-semibold capitalize text-foreground">
                       {a.status}
                     </span>
                     {(a.status === "booked" || a.status === "confirmed") && (

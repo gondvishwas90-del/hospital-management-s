@@ -4,12 +4,12 @@ import { cn } from "@/lib/utils";
 type StatusTone = "amber" | "blue" | "green" | "red" | "purple" | "slate";
 
 const TONE_MAP: Record<StatusTone, string> = {
-  amber: "bg-amber-50 text-amber-700",
-  blue: "bg-blue-50 text-blue-700",
-  green: "bg-emerald-50 text-emerald-700",
-  red: "bg-rose-50 text-rose-700",
-  purple: "bg-violet-50 text-violet-700",
-  slate: "bg-slate-100 text-slate-700",
+  amber: "bg-[var(--fy-amber-bg)] text-[var(--fy-amber)]",
+  blue: "bg-blue-500/15 text-blue-600",
+  green: "bg-[var(--fy-soft)] text-[var(--fy-text)]",
+  red: "bg-[var(--fy-rose-bg)] text-[var(--fy-rose)]",
+  purple: "bg-violet-500/15 text-violet-600",
+  slate: "bg-muted text-muted-foreground",
 };
 
 export function StatusBadge({

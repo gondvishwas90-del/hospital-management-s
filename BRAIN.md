@@ -12,7 +12,8 @@
 - **Tech Stack**:
   - Next.js `16.5.3` (App Router, Turbopack, `cacheComponents: true`, `partialPrefetching: true`)
   - React `19.3.1` + TypeScript (`strict: true`, `@/*` → `./src/*`)
-  - Tailwind CSS `4.3.3` + `lucide-react`
+  - Tailwind CSS `4.3.3` + `shadcn/ui` (`components.json`) + `motion` + `lucide-react`
+  - Visual Design System: **Fernly** (`src/components/ui/fernly-project-dashboard.tsx` + `src/app/globals.css` `--fy-a` accent tokens, Light/Dark modes)
   - Font: `Plus Jakarta Sans` + `Geist Mono`
 
 ---

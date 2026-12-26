@@ -2,106 +2,106 @@
 
 import React from "react";
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { CountUp } from "@/components/ui/fernly-primitives";
 import { cn } from "@/lib/utils";
 import type { AccentColor } from "@/types/hms.types";
-
-const ACCENT_STYLES: Record<
-  AccentColor,
-  {
-    iconWrap: string;
-    subText: string;
-    bottomBorder: string;
-  }
-> = {
-  blue: {
-    iconWrap: "bg-blue-50 text-blue-600",
-    subText: "text-blue-600",
-    bottomBorder: "border-b-[3px] border-b-blue-600",
-  },
-  purple: {
-    iconWrap: "bg-violet-50 text-violet-600",
-    subText: "text-violet-600",
-    bottomBorder: "border-b-[3px] border-b-violet-600",
-  },
-  amber: {
-    iconWrap: "bg-amber-50 text-amber-600",
-    subText: "text-amber-600",
-    bottomBorder: "border-b-[3px] border-b-amber-500",
-  },
-  green: {
-    iconWrap: "bg-emerald-50 text-emerald-600",
-    subText: "text-emerald-600",
-    bottomBorder: "border-b-[3px] border-b-emerald-600",
-  },
-  sky: {
-    iconWrap: "bg-blue-50 text-blue-600",
-    subText: "text-blue-600",
-    bottomBorder: "border-b-[3px] border-b-blue-500",
-  },
-  pink: {
-    iconWrap: "bg-pink-50 text-pink-500",
-    subText: "text-pink-500",
-    bottomBorder: "border-b-[3px] border-b-pink-500",
-  },
-  red: {
-    iconWrap: "bg-red-50 text-red-500",
-    subText: "text-red-500",
-    bottomBorder: "border-b-[3px] border-b-red-500",
-  },
-  indigo: {
-    iconWrap: "bg-indigo-50 text-indigo-700",
-    subText: "text-indigo-700",
-    bottomBorder: "border-b-[3px] border-b-indigo-700",
-  },
-};
 
 export interface KpiCardProps {
   label: string;
   value: string | number;
   sublabel: string;
-  accent: AccentColor;
+  accent?: AccentColor;
   icon: React.ReactNode;
+  hero?: boolean;
   href?: string;
   onClick?: () => void;
   className?: string;
+}
+
+function renderAnimatedValue(val: string | number) {
+  if (typeof val === "number") {
+    return <CountUp value={val} />;
+  }
+  const match = /^([₹$]?)(\d+)(%?)$/.exec(val.trim());
+  if (match) {
+    return (
+      <CountUp
+        value={Number(match[2])}
+        prefix={match[1]}
+        suffix={match[3]}
+      />
+    );
+  }
+  return val;
 }
 
 export function KpiCard({
   label,
   value,
   sublabel,
-  accent,
   icon,
+  hero = false,
   href,
   onClick,
   className,
 }: KpiCardProps) {
-  const style = ACCENT_STYLES[accent];
   const content = (
-    <>
-      <div
-        className={cn(
-          "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
-          style.iconWrap
-        )}
-      >
-        {icon}
-      </div>
-      <div className="min-w-0">
-        <div className="text-xs font-medium text-slate-500">{label}</div>
-        <div className="mt-0.5 text-2xl font-bold leading-tight text-slate-900">
-          {value}
+    <div className="flex h-full w-full flex-col justify-between">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div
+            className={cn(
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
+              hero
+                ? "bg-white/15 text-[#f1f8f3]"
+                : "bg-[var(--fy-soft)] text-[var(--fy-text)]"
+            )}
+          >
+            {icon}
+          </div>
+          <span
+            className={cn(
+              "text-[15px] font-medium tracking-[-0.015em]",
+              hero ? "text-[#f1f8f3]" : "text-foreground"
+            )}
+          >
+            {label}
+          </span>
         </div>
-        <div className={cn("mt-0.5 text-xs font-medium", style.subText)}>
+
+        <span
+          aria-hidden="true"
+          className={cn(
+            "grid h-9 w-9 shrink-0 place-items-center rounded-full transition-transform duration-300 group-hover:rotate-45",
+            hero
+              ? "bg-[#f1f8f3] text-[var(--fy-950)]"
+              : "shadow-[inset_0_0_0_1.5px_currentColor] text-foreground group-hover:bg-foreground group-hover:text-card"
+          )}
+        >
+          <ArrowUpRight className="h-4 w-4" />
+        </span>
+      </div>
+
+      <div className="mt-4">
+        <div className="text-[36px] font-semibold leading-none tracking-[-0.04em] sm:text-[42px]">
+          {renderAnimatedValue(value)}
+        </div>
+        <div
+          className={cn(
+            "mt-2 text-xs font-medium",
+            hero ? "text-[#b9e6cb]" : "text-[var(--fy-text)]"
+          )}
+        >
           {sublabel}
         </div>
       </div>
-    </>
+    </div>
   );
 
   const sharedClasses = cn(
-    "group flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white px-5 py-4 text-left shadow-xs transition hover:-translate-y-0.5 hover:shadow-md",
-    style.bottomBorder,
+    "group relative flex min-h-[146px] flex-col rounded-[20px] p-5 text-left transition duration-300 hover:-translate-y-1",
+    hero ? "fy-hero" : "bg-card shadow-[var(--fy-shadow)]",
     className
   );
 

@@ -73,9 +73,23 @@ export interface BookAppointmentInput {
   reason?: string;
 }
 
+export type ThemeMode = "light" | "dark";
+
+export const HMS_ACCENTS = [
+  { id: "#1d7347", label: "Forest" },
+  { id: "#1f4fa8", label: "Ocean" },
+  { id: "#0f766e", label: "Teal" },
+  { id: "#b1491d", label: "Ember" },
+] as const;
+
 interface HmsContextValue {
   locale: Locale;
   setLocale: (locale: Locale) => void;
+  theme: ThemeMode;
+  setTheme: (theme: ThemeMode) => void;
+  toggleTheme: () => void;
+  accent: string;
+  setAccent: (hex: string) => void;
   sidebarCollapsed: boolean;
   toggleSidebarCollapsed: () => void;
   mobileMenuOpen: boolean;
@@ -113,6 +127,8 @@ const HmsContext = createContext<HmsContextValue | null>(null);
 
 export function HmsProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocale] = useState<Locale>("en");
+  const [theme, setTheme] = useState<ThemeMode>("light");
+  const [accent, setAccent] = useState<string>("#1d7347");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -132,6 +148,10 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
 
   const toggleSidebarCollapsed = useCallback(() => {
     setSidebarCollapsed((prev) => !prev);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === "light" ? "dark" : "light"));
   }, []);
 
   const registerPatient = useCallback(
@@ -358,6 +378,11 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
       value={{
         locale,
         setLocale,
+        theme,
+        setTheme,
+        toggleTheme,
+        accent,
+        setAccent,
         sidebarCollapsed,
         toggleSidebarCollapsed,
         mobileMenuOpen,

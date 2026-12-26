@@ -15,23 +15,22 @@ export function Button({
   size?: ButtonSize;
 }) {
   const variantClasses: Record<ButtonVariant, string> = {
-    primary:
-      "bg-[#1B5FD9] text-white shadow-xs hover:bg-[#1550BA]",
-    secondary:
-      "border border-slate-200 bg-white text-slate-700 shadow-2xs hover:bg-slate-50",
-    ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-    danger: "border border-rose-200 bg-white text-rose-600 hover:bg-rose-50",
+    primary: "fy-primary",
+    secondary: "fy-ghost",
+    ghost: "text-muted-foreground hover:bg-[var(--fy-soft)] hover:text-foreground",
+    danger:
+      "bg-[var(--fy-rose-bg)] text-[var(--fy-rose)] shadow-[inset_0_0_0_1px_currentColor] hover:brightness-95",
   };
   const sizeClasses: Record<ButtonSize, string> = {
-    sm: "rounded-lg px-3 py-1.5 text-xs",
-    md: "rounded-xl px-4 py-2 text-xs",
+    sm: "h-8 rounded-full px-3.5 text-xs",
+    md: "h-10 rounded-full px-5 text-[13.5px]",
   };
 
   return (
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
+        "fy-focus inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
         variantClasses[variant],
         sizeClasses[size],
         className

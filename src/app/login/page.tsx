@@ -8,25 +8,28 @@ import { useHms } from "@/contexts/hms-context";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { setSignedOut } = useHms();
+  const { setSignedOut, theme, accent } = useHms();
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0C1322] p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-white p-7 shadow-2xl">
+    <div
+      className={`fy-root ${theme === "dark" ? "fy-dark" : ""} flex min-h-screen items-center justify-center bg-background p-4`}
+      style={{ "--fy-a": accent } as React.CSSProperties}
+    >
+      <div className="w-full max-w-md rounded-[26px] bg-card p-7 shadow-[var(--fy-pop)]">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1B5FD9] text-white shadow-sm">
+          <div className="fy-primary flex h-11 w-11 items-center justify-center rounded-2xl shadow-sm">
             <Plus className="h-6 w-6 stroke-[2.75]" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-slate-900">HMS</h1>
-            <p className="text-xs text-slate-500">Hospital Management System</p>
+            <h1 className="text-lg font-bold text-foreground">HMS</h1>
+            <p className="text-xs text-muted-foreground">Hospital Management System</p>
           </div>
         </div>
-        <p className="mt-5 text-sm text-slate-600">
-          Sign in as <span className="font-medium text-slate-900">admin@hms.local</span> (Super Admin).
+        <p className="mt-5 text-sm text-muted-foreground">
+          Sign in as <span className="font-semibold text-foreground">admin@hms.local</span> (Super Admin).
         </p>
         <Button
-          className="mt-5 w-full py-2.5 text-sm"
+          className="mt-5 h-11 w-full text-sm"
           onClick={() => {
             setSignedOut(false);
             router.push("/dashboard");

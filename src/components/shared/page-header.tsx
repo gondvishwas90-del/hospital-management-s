@@ -1,4 +1,7 @@
+"use client";
+
 import React from "react";
+import { RiseTitle } from "@/components/ui/fernly-primitives";
 
 export function PageHeader({
   title,
@@ -10,12 +13,16 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div>
-        <h2 className="text-xl font-bold text-slate-900">{title}</h2>
-        {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
+        <RiseTitle text={title} />
+        {subtitle && (
+          <p className="mt-1.5 text-sm text-muted-foreground">{subtitle}</p>
+        )}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {actions && (
+        <div className="flex flex-wrap items-center gap-2.5">{actions}</div>
+      )}
     </div>
   );
 }

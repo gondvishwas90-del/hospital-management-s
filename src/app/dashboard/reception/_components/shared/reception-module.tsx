@@ -1,15 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Calendar,
-  CheckCircle2,
-  Gauge,
-  ListChecks,
-  Users,
-  X,
-} from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { Calendar, Gauge, ListChecks, Users } from "lucide-react";
 import { HmsShell } from "@/app/dashboard/_components/hms-shell";
+import { SegmentedTabs } from "@/components/ui/fernly-primitives";
 import {
   BookAppointmentModal,
   OpdVisitModal,
@@ -60,7 +55,7 @@ export function ReceptionModule({
     setToast(msg);
     setTimeout(() => {
       setToast((curr) => (curr === msg ? null : curr));
-    }, 4500);
+    }, 3200);
   };
 
   const currentTabMeta =
@@ -78,46 +73,21 @@ export function ReceptionModule({
       activeNav="reception"
     >
       <div className="mx-auto max-w-[1440px] space-y-5">
-        <div className="flex flex-wrap items-center gap-2">
-          {TAB_CONFIG.map((tab) => {
-            const Icon = tab.Icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => {
-                  setIsRegistering(false);
-                  setActiveTab(tab.id);
-                }}
-                className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-semibold transition ${
-                  active
-                    ? "border border-blue-200 bg-[#EBF2FE] text-[#1B5FD9]"
-                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                }`}
-              >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {toast && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-              <span>{toast}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              className="text-emerald-600 hover:text-emerald-800"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        )}
+        {/* Fernly Segmented Sub-Nav */}
+        <SegmentedTabs
+          id="hms-reception-tabs"
+          label="Reception sub-views"
+          value={activeTab}
+          onChange={(tabId) => {
+            setIsRegistering(false);
+            setActiveTab(tabId);
+          }}
+          options={TAB_CONFIG.map((tab) => ({
+            id: tab.id,
+            label: tab.label,
+            icon: <tab.Icon className="h-3.5 w-3.5" />,
+          }))}
+        />
 
         {isRegistering ? (
           <RegisterPatientView
@@ -125,7 +95,7 @@ export function ReceptionModule({
             onRegistered={(patient) => {
               setIsRegistering(false);
               setActiveTab("patients");
-              showToast(`Registered ${patient.fullName} with UHID ${patient.uhid}.`);
+              showToast(`Registered ${patient.fullName} with UHID ${patient.uhid}`);
             }}
           />
         ) : activeTab === "desk" ? (
@@ -161,13 +131,31 @@ export function ReceptionModule({
         )}
       </div>
 
+      {/* Fernly Floating Bottom Pill Toast */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[84px] z-[70] flex justify-center px-4 lg:bottom-6">
+        <AnimatePresence>
+          {toast ? (
+            <motion.p
+              key={toast}
+              initial={{ opacity: 0, y: 18, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10 }}
+              transition={{ type: "spring", bounce: 0, duration: 0.4 }}
+              className="rounded-full bg-[var(--fy-950)] px-5 py-3 text-sm font-medium text-[#f1f8f3] shadow-[0_16px_40px_-14px_rgb(13_58_35/0.6)]"
+            >
+              {toast}
+            </motion.p>
+          ) : null}
+        </AnimatePresence>
+      </div>
+
       {opdVisitPatient && (
         <OpdVisitModal
           key={opdVisitPatient.id}
           patient={opdVisitPatient}
           onClose={() => setOpdVisitPatient(null)}
           onCreated={(token, doctorName) =>
-            showToast(`OPD Token ${token} assigned to ${doctorName}.`)
+            showToast(`OPD Token ${token} assigned to ${doctorName}`)
           }
         />
       )}
@@ -181,7 +169,7 @@ export function ReceptionModule({
           initialDate={bookingState.date}
           onClose={() => setBookingState({ open: false })}
           onBooked={(name, slot) =>
-            showToast(`Appointment booked for ${name} at ${slot}.`)
+            showToast(`Appointment booked for ${name} at ${slot}`)
           }
         />
       )}

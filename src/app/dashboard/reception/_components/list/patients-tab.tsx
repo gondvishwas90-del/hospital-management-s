@@ -53,11 +53,11 @@ export function PatientsTab({
   );
 
   const kpiCards = [
-    { key: "all" as const, value: `${summary.total}`, label: "Total patients", icon: Users, tone: "bg-blue-50 text-blue-600" },
-    { key: "new-today" as const, value: `${summary.newToday}`, label: "New today", icon: UserPlus, tone: "bg-emerald-50 text-emerald-600" },
-    { key: "visited-week" as const, value: `${summary.visitedWeek}`, label: "Visited this week", icon: Calendar, tone: "bg-sky-50 text-sky-600" },
-    { key: "with-dues" as const, value: `₹${summary.totalDues}`, label: `Dues · ${summary.duesCount} patients`, icon: Wallet, tone: "bg-rose-50 text-rose-500" },
-    { key: "admitted" as const, value: `${summary.admittedCount}`, label: "Admitted now", icon: BedDouble, tone: "bg-violet-50 text-violet-600" },
+    { key: "all" as const, value: `${summary.total}`, label: "Total patients", icon: Users },
+    { key: "new-today" as const, value: `${summary.newToday}`, label: "New today", icon: UserPlus },
+    { key: "visited-week" as const, value: `${summary.visitedWeek}`, label: "Visited this week", icon: Calendar },
+    { key: "with-dues" as const, value: `₹${summary.totalDues}`, label: `Dues · ${summary.duesCount} patients`, icon: Wallet },
+    { key: "admitted" as const, value: `${summary.admittedCount}`, label: "Admitted now", icon: BedDouble },
   ];
 
   const pills: Array<{ id: PatientFilterPill; label: string; count?: number }> = [
@@ -85,47 +85,46 @@ export function PatientsTab({
       <div className="flex flex-wrap gap-3">
         {kpiCards.map((card) => {
           const Icon = card.icon;
+          const active = filterPill === card.key;
           return (
             <button
               key={card.key}
               type="button"
               onClick={() => setFilterPill(card.key)}
-              className={`flex min-w-[168px] items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left shadow-2xs transition ${
-                filterPill === card.key
-                  ? "border-blue-400 bg-blue-50/35"
-                  : "border-slate-200/80 bg-white hover:border-blue-300"
+              className={`flex min-w-[168px] items-center justify-between gap-3 rounded-[20px] px-4 py-3 text-left shadow-[var(--fy-shadow)] transition ${
+                active ? "bg-[var(--fy-soft)] ring-2 ring-[var(--fy-600)]" : "bg-card hover:-translate-y-0.5"
               }`}
             >
               <div className="flex items-center gap-3">
-                <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${card.tone}`}>
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--fy-soft)] text-[var(--fy-text)]">
                   <Icon className="h-4 w-4" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold leading-tight text-slate-900">{card.value}</div>
-                  <div className="text-[11px] text-slate-500">{card.label}</div>
+                  <div className="text-sm font-bold leading-tight text-foreground">{card.value}</div>
+                  <div className="text-[11px] text-muted-foreground">{card.label}</div>
                 </div>
               </div>
-              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
             </button>
           );
         })}
       </div>
 
-      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
+      <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-[240px] flex-1 items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 focus-within:border-blue-500">
-            <Search className="h-4 w-4 text-slate-400" />
+          <div className="flex min-w-[240px] flex-1 items-center gap-2.5 rounded-full bg-muted px-4 py-2.5 focus-within:ring-2 focus-within:ring-[var(--fy-600)]">
+            <Search className="h-4 w-4 text-foreground" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search name, UHID or mobile"
-              className="w-full bg-transparent text-xs text-slate-900 outline-none placeholder:text-slate-400"
+              className="w-full bg-transparent text-xs text-foreground outline-none placeholder:text-[var(--fy-faint)]"
             />
           </div>
 
-          <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700">
-            <ListFilter className="h-3.5 w-3.5 text-slate-500" />
+          <div className="inline-flex items-center gap-2 rounded-full bg-muted px-3.5 py-2 text-xs font-semibold text-foreground">
+            <ListFilter className="h-3.5 w-3.5 text-muted-foreground" />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as "recent" | "name" | "visits")}
@@ -147,12 +146,16 @@ export function PatientsTab({
                 type="button"
                 onClick={() => setFilterPill(pill.id)}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  active ? "bg-[#DCE7FA] text-slate-900" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                  active ? "fy-primary text-[#f2f8f4]" : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <span>{pill.label}</span>
                 {typeof pill.count === "number" && (
-                  <span className="rounded-full bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                      active ? "bg-white/20 text-white" : "bg-card text-foreground"
+                    }`}
+                  >
                     {pill.count}
                   </span>
                 )}
@@ -164,7 +167,7 @@ export function PatientsTab({
         <div className="mt-5 overflow-x-auto">
           <table className="w-full min-w-[720px] text-left text-xs">
             <thead>
-              <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <th className="py-2.5 pr-4">Patient</th>
                 <th className="py-2.5 pr-4">Contact</th>
                 <th className="py-2.5 pr-4">Last visit</th>
@@ -173,58 +176,58 @@ export function PatientsTab({
                 <th className="py-2.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-border/70">
               {filteredPatients.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-slate-500">
+                  <td colSpan={6} className="py-8 text-center text-muted-foreground">
                     No patients match the selected filters.
                   </td>
                 </tr>
               ) : (
                 filteredPatients.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/70">
+                  <tr key={p.id} className="hover:bg-muted/60">
                     <td className="py-3.5 pr-4">
                       <button
                         type="button"
                         onClick={() => onSelectPatient(p)}
                         className="flex items-center gap-3 text-left"
                       >
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1B5FD9] text-xs font-bold text-white">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#cdeccf] text-xs font-bold text-[#131a15]">
                           {p.initials}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-slate-900">{p.fullName}</span>
-                            <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[10.5px] font-semibold text-blue-700">
+                            <span className="font-bold text-foreground">{p.fullName}</span>
+                            <span className="rounded-full bg-[var(--fy-soft)] px-2 py-0.5 text-[10.5px] font-semibold text-[var(--fy-text)]">
                               {p.uhid}
                             </span>
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-[11px] text-muted-foreground">
                             {p.ageYears}Y · {p.gender}
                           </div>
                         </div>
                       </button>
                     </td>
                     <td className="py-3.5 pr-4">
-                      <div className="font-medium text-slate-800">{p.mobile}</div>
-                      <div className="text-[11px] text-slate-400">{p.alternateMobile ?? "—"}</div>
+                      <div className="font-medium text-foreground">{p.mobile}</div>
+                      <div className="text-[11px] text-muted-foreground">{p.alternateMobile ?? "—"}</div>
                     </td>
                     <td className="py-3.5 pr-4">
-                      <div className="font-medium text-slate-800">{p.lastVisitDate ?? "No visits yet"}</div>
+                      <div className="font-medium text-foreground">{p.lastVisitDate ?? "No visits yet"}</div>
                       {p.lastVisitDoctor && (
-                        <div className="text-[11px] text-slate-400">{p.lastVisitDoctor}</div>
+                        <div className="text-[11px] text-muted-foreground">{p.lastVisitDoctor}</div>
                       )}
                     </td>
                     <td className="py-3.5 pr-4 text-center">
-                      <span className="inline-flex h-6 min-w-[26px] items-center justify-center rounded-full bg-slate-100 px-2 font-semibold text-slate-700">
+                      <span className="inline-flex h-6 min-w-[26px] items-center justify-center rounded-full bg-muted px-2 font-semibold text-foreground">
                         {p.visitsCount}
                       </span>
                     </td>
                     <td className="py-3.5 pr-4">
                       {p.balanceDue > 0 ? (
-                        <span className="font-bold text-rose-600">₹{p.balanceDue}</span>
+                        <span className="font-bold text-[var(--fy-rose)]">₹{p.balanceDue}</span>
                       ) : (
-                        <span className="text-slate-500">No dues</span>
+                        <span className="text-muted-foreground">No dues</span>
                       )}
                     </td>
                     <td className="py-3.5 text-right">
@@ -233,7 +236,7 @@ export function PatientsTab({
                           type="button"
                           onClick={() => onOpdVisit(p)}
                           title="Create OPD visit"
-                          className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100"
+                          className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--fy-soft)] text-[var(--fy-text)] transition hover:brightness-95"
                         >
                           <CalendarCheck className="h-3.5 w-3.5" />
                         </button>
@@ -241,7 +244,7 @@ export function PatientsTab({
                           type="button"
                           onClick={() => onBookAppointment(p)}
                           title="Book appointment"
-                          className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-blue-600 transition hover:bg-blue-100"
+                          className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-foreground transition hover:bg-[var(--fy-soft)]"
                         >
                           <Calendar className="h-3.5 w-3.5" />
                         </button>
@@ -249,7 +252,7 @@ export function PatientsTab({
                           type="button"
                           onClick={() => onSelectPatient(p)}
                           title="Open patient profile"
-                          className="flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                          className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground"
                         >
                           <ChevronRight className="h-4 w-4" />
                         </button>
