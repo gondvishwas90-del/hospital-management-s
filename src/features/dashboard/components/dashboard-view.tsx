@@ -18,6 +18,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { AppTable, type AppTableColumn } from "@/components/data-table/app-table";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/shared/page-header";
 import {
@@ -37,7 +38,9 @@ import {
   LOW_STOCK_ALERTS,
   RECENT_ACTIVITY,
 } from "@/lib/data/hms-seed";
+import { formatMoney } from "@/lib/utils";
 import { useDashboardSummary } from "../hooks/use-dashboard-summary";
+import type { DoctorQueueSummaryRow } from "../types/dashboard.types";
 
 const KPI_ICONS: Record<string, React.ReactNode> = {
   registrations: <UserPlus className="h-4 w-4" />,
@@ -103,6 +106,7 @@ function IpdSemiGauge({
 
 export function DashboardView() {
   const {
+    config,
     locale,
     setChecklistOpen,
     setAuditDrawerOpen,
@@ -117,6 +121,49 @@ export function DashboardView() {
 
   const [activeTab, setActiveTab] = useState<"summary" | "today">("summary");
   const [hoveredDay, setHoveredDay] = useState<string>("Today");
+
+  const queueColumns: AppTableColumn<DoctorQueueSummaryRow>[] = [
+    {
+      key: "doctor",
+      header: translate(locale, "queue.colDoctor"),
+      render: (row) => <span className="font-semibold text-foreground">{row.doctor}</span>,
+    },
+    {
+      key: "department",
+      header: translate(locale, "queue.colDepartment"),
+      render: (row) => <span className="text-muted-foreground">{row.department}</span>,
+    },
+    {
+      key: "waiting",
+      header: translate(locale, "queue.colWaiting"),
+      align: "center",
+      render: (row) => (
+        <span className="inline-flex h-6 min-w-[26px] items-center justify-center rounded-full bg-muted px-2 text-xs font-semibold text-muted-foreground">
+          {row.waiting}
+        </span>
+      ),
+    },
+    {
+      key: "consulting",
+      header: translate(locale, "queue.colConsulting"),
+      align: "center",
+      render: (row) => (
+        <span className="inline-flex h-6 min-w-[26px] items-center justify-center rounded-full bg-[var(--fy-amber-bg)] px-2 text-xs font-semibold text-[var(--fy-amber)]">
+          {row.inConsultation}
+        </span>
+      ),
+    },
+    {
+      key: "completed",
+      header: translate(locale, "queue.colCompleted"),
+      align: "center",
+      render: (row) => (
+        <span className="inline-flex h-6 min-w-[26px] items-center justify-center rounded-full bg-[var(--fy-soft)] px-2 text-xs font-semibold text-[var(--fy-text)]">
+          {row.completed}
+        </span>
+      ),
+    },
+  ];
 
   return (
     <div className="mx-auto max-w-[1440px] space-y-5">
@@ -242,8 +289,11 @@ export function DashboardView() {
                   </p>
                 </div>
                 <span className="rounded-full bg-[var(--fy-soft)] px-3 py-1 text-xs font-semibold text-[var(--fy-text)]">
-                  {hoveredDay}: ₹
-                  {collectionDays.find((d) => d.day === hoveredDay)?.amount ?? 0}
+                  {hoveredDay}:{" "}
+                  {formatMoney(
+                    collectionDays.find((d) => d.day === hoveredDay)?.amount ?? 0,
+                    config.currencySymbol
+                  )}
                 </span>
               </div>
 
@@ -267,7 +317,7 @@ export function DashboardView() {
                         onClick={() => setHoveredDay(entry.day)}
                         style={{ height: `${pct}%` }}
                         className="fy-focus relative min-h-10 w-full self-end overflow-hidden rounded-full transition-transform hover:brightness-105"
-                        title={`${entry.day}: ₹${entry.amount}`}
+                        title={`${entry.day}: ${formatMoney(entry.amount, config.currencySymbol)}`}
                       >
                         <motion.span
                           initial={{ y: "100%" }}
@@ -368,41 +418,13 @@ export function DashboardView() {
                   </p>
                 </div>
 
-                <div className="mt-4 overflow-x-auto">
-                  <table className="w-full min-w-[560px] text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-border text-[11.5px] font-semibold text-muted-foreground">
-                        <th className="py-2.5 pr-4">{translate(locale, "queue.colDoctor")}</th>
-                        <th className="py-2.5 pr-4">{translate(locale, "queue.colDepartment")}</th>
-                        <th className="py-2.5 text-center">{translate(locale, "queue.colWaiting")}</th>
-                        <th className="py-2.5 text-center">{translate(locale, "queue.colConsulting")}</th>
-                        <th className="py-2.5 text-center">{translate(locale, "queue.colCompleted")}</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border/70">
-                      {doctorQueue.map((row) => (
-                        <tr key={row.id} className="hover:bg-muted/60">
-                          <td className="py-3 pr-4 font-semibold text-foreground">{row.doctor}</td>
-                          <td className="py-3 pr-4 text-muted-foreground">{row.department}</td>
-                          <td className="py-3 text-center">
-                            <span className="inline-flex h-6 min-w-[26px] items-center justify-center rounded-full bg-muted px-2 text-xs font-semibold text-muted-foreground">
-                              {row.waiting}
-                            </span>
-                          </td>
-                          <td className="py-3 text-center">
-                            <span className="inline-flex h-6 min-w-[26px] items-center justify-center rounded-full bg-[var(--fy-amber-bg)] px-2 text-xs font-semibold text-[var(--fy-amber)]">
-                              {row.inConsultation}
-                            </span>
-                          </td>
-                          <td className="py-3 text-center">
-                            <span className="inline-flex h-6 min-w-[26px] items-center justify-center rounded-full bg-[var(--fy-soft)] px-2 text-xs font-semibold text-[var(--fy-text)]">
-                              {row.completed}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="mt-4">
+                  <AppTable
+                    data={doctorQueue}
+                    columns={queueColumns}
+                    rowKey={(row) => row.id}
+                    minWidthClass="min-w-[560px]"
+                  />
                 </div>
               </div>
 

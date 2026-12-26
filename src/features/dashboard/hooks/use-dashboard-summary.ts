@@ -6,6 +6,7 @@ import { computeDashboardSummary } from "../services/dashboard.service";
 
 export function useDashboardSummary() {
   const {
+    config,
     locale,
     setChecklistOpen,
     setAuditDrawerOpen,
@@ -22,11 +23,13 @@ export function useDashboardSummary() {
         encounters,
         collectionToday,
         receiptCountToday,
+        currencySymbol: config.currencySymbol,
       }),
-    [collectionToday, encounters, patients, receiptCountToday]
+    [collectionToday, config.currencySymbol, encounters, patients, receiptCountToday]
   );
 
   return {
+    config,
     locale,
     setChecklistOpen,
     setAuditDrawerOpen,

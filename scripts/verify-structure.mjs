@@ -16,9 +16,13 @@ const requiredDirs = [
   "src/features/reception",
   "src/components/ui",
   "src/components/shared",
+  "src/components/data-table",
+  "src/components/forms",
+  "src/components/metrics",
   "src/contexts",
   "src/hooks",
   "src/lib/api",
+  "src/lib/config",
   "src/types",
 ];
 

@@ -8,10 +8,14 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import {
+  DEFAULT_HOSPITAL_CONFIG,
+  type HospitalConfig,
+} from "@/lib/config/hospital-config";
 import { DOCTORS_MASTER } from "@/lib/constants/hms-constants";
 import { INITIAL_PATIENTS } from "@/lib/data/hms-seed";
-import { TODAY_ISO } from "@/lib/date-utils";
-import { makeInitials } from "@/lib/utils";
+import { DISPLAY_DATE, TODAY_ISO } from "@/lib/date-utils";
+import { formatToken, formatUhid, makeInitials } from "@/lib/utils";
 import type {
   AppointmentRecord,
   AppointmentStatus,
@@ -21,7 +25,17 @@ import type {
   PatientGender,
   PatientRecord,
   PaymentMode,
+  ThemeMode,
 } from "@/types/hms.types";
+
+export type { ThemeMode };
+
+export const HMS_ACCENTS = [
+  { id: "#1d7347", label: "Forest" },
+  { id: "#1f4fa8", label: "Ocean" },
+  { id: "#0f766e", label: "Teal" },
+  { id: "#b1491d", label: "Ember" },
+] as const;
 
 export interface NewPatientInput {
   fullName: string;
@@ -73,16 +87,9 @@ export interface BookAppointmentInput {
   reason?: string;
 }
 
-export type ThemeMode = "light" | "dark";
-
-export const HMS_ACCENTS = [
-  { id: "#1d7347", label: "Forest" },
-  { id: "#1f4fa8", label: "Ocean" },
-  { id: "#0f766e", label: "Teal" },
-  { id: "#b1491d", label: "Ember" },
-] as const;
-
 interface HmsContextValue {
+  config: HospitalConfig;
+  updateConfig: (partial: Partial<HospitalConfig>) => void;
   locale: Locale;
   setLocale: (locale: Locale) => void;
   theme: ThemeMode;
@@ -126,9 +133,10 @@ interface HmsContextValue {
 const HmsContext = createContext<HmsContextValue | null>(null);
 
 export function HmsProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocale] = useState<Locale>("en");
-  const [theme, setTheme] = useState<ThemeMode>("light");
-  const [accent, setAccent] = useState<string>("#1d7347");
+  const [config, setConfig] = useState<HospitalConfig>(DEFAULT_HOSPITAL_CONFIG);
+  const [locale, setLocale] = useState<Locale>(DEFAULT_HOSPITAL_CONFIG.defaultLocale);
+  const [theme, setTheme] = useState<ThemeMode>(DEFAULT_HOSPITAL_CONFIG.defaultTheme);
+  const [accent, setAccent] = useState<string>(DEFAULT_HOSPITAL_CONFIG.defaultAccent);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -146,6 +154,10 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
   const [nextUhidSeq, setNextUhidSeq] = useState(88);
   const [nextTokenSeq, setNextTokenSeq] = useState(1);
 
+  const updateConfig = useCallback((partial: Partial<HospitalConfig>) => {
+    setConfig((prev) => ({ ...prev, ...partial }));
+  }, []);
+
   const toggleSidebarCollapsed = useCallback(() => {
     setSidebarCollapsed((prev) => !prev);
   }, []);
@@ -156,7 +168,11 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
 
   const registerPatient = useCallback(
     (input: NewPatientInput): PatientRecord => {
-      const uhid = `HMS${String(nextUhidSeq).padStart(6, "0")}`;
+      const uhid = formatUhid(
+        nextUhidSeq,
+        config.uhidPrefix,
+        config.uhidPadLength
+      );
       setNextUhidSeq((n) => n + 1);
       const record: PatientRecord = {
         id: `p_${Date.now()}`,
@@ -199,7 +215,7 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
       setPatients((prev) => [record, ...prev]);
       return record;
     },
-    [nextUhidSeq]
+    [config.uhidPadLength, config.uhidPrefix, nextUhidSeq]
   );
 
   const createOpdVisit = useCallback(
@@ -208,11 +224,15 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
       const doctor = DOCTORS_MASTER.find((d) => d.id === input.doctorId);
       if (!patient || !doctor) return null;
 
-      const tokenNumber = `T-${String(nextTokenSeq).padStart(3, "0")}`;
+      const tokenNumber = formatToken(
+        nextTokenSeq,
+        config.tokenPrefix,
+        config.tokenPadLength
+      );
       setNextTokenSeq((n) => n + 1);
 
       const now = new Date();
-      const timeStr = now.toLocaleTimeString("en-IN", {
+      const timeStr = now.toLocaleTimeString(config.currencyLocale, {
         hour: "2-digit",
         minute: "2-digit",
       });
@@ -244,7 +264,7 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
             ? {
                 ...p,
                 visitsCount: p.visitsCount + 1,
-                lastVisitDate: "24 Dec 2026",
+                lastVisitDate: DISPLAY_DATE,
                 lastVisitDoctor: doctor.name,
                 visitedThisWeek: true,
                 balanceDue: input.paid ? p.balanceDue : p.balanceDue + input.fee,
@@ -255,7 +275,7 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
 
       return encounter;
     },
-    [nextTokenSeq, patients]
+    [config.currencyLocale, config.tokenPadLength, config.tokenPrefix, nextTokenSeq, patients]
   );
 
   const bookAppointment = useCallback(
@@ -376,6 +396,8 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
   return (
     <HmsContext.Provider
       value={{
+        config,
+        updateConfig,
         locale,
         setLocale,
         theme,

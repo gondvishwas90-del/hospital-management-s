@@ -1,4 +1,5 @@
 export type Locale = "en" | "mr";
+export type ThemeMode = "light" | "dark";
 
 export type UserRole =
   | "Super Admin"

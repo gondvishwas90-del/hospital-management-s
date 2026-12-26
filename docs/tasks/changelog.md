@@ -1,5 +1,10 @@
 # HMS Changelog
 
+## 2026-12-26 — 100% Configurable Architecture & Canonical Shared Primitives
+- Created `src/lib/config/hospital-config.ts` (`HospitalConfig`, `DEFAULT_HOSPITAL_CONFIG`) and wired `config` + `updateConfig` into `HmsContext` (`useHms`, `useDashboardSummary`, `useReception`), replacing hardcoded hospital name, admin identity/email, currency symbol (`formatMoney`), UHID/token prefixes (`formatUhid`, `formatToken`), OPD schedule hours/slot intervals, and default theme/accent/locale across Login, Shell, Modals, Dashboard, and Reception.
+- Created canonical reusable UI primitives: `MetricStrip` (`src/components/metrics/metric-strip.tsx`), `FilterToolbar` (`src/components/shared/filter-toolbar.tsx`), `AppTable` (`src/components/data-table/app-table.tsx`), `AppDrawer` (`src/components/shared/app-drawer.tsx`), `AuditHistoryDrawer` (`src/components/shared/audit-history-drawer.tsx`), `PriorityBadge` (`src/components/shared/priority-badge.tsx`), `BulkEditToolbar` (`src/components/shared/bulk-edit-standard.tsx`), and `FormSection`/`SelectField` (`src/components/forms/form-fields.tsx`).
+- Refactored `HmsShell`, `HmsModals`, `LoginPage`, `DashboardView`, `ReceptionDeskTab`, `AppointmentsTab`, `OpdQueueTab`, `PatientsTab`, `RegisterPatientView`, and `ReceptionModals` to reuse these shared primitives with zero duplicated stat strips, filter bars, raw tables, or form sections.
+
 ## 2026-12-26 — Fernly Design System Integration
 - Installed `motion` and initialized `components.json` with `src/components/ui/fernly-project-dashboard.tsx`.
 - Restyled the HMS Shell (`HmsShell`), `KpiCard`, `PageHeader`, `Button`, `DashboardView`, and all `Reception` views using Fernly's floating rounded `#e9ebe9`/`#f5f6f5`/`#fdfdfc` (Light) and `#0a0e0b`/`#111712`/`#172019` (Dark) visual system, `--fy-a` dynamic accent mixing (`Forest`, `Ocean`, `Teal`, `Ember`), `RiseTitle`, `CountUp`, `SegmentedTabs`, `MagneticButton`, `fy-hero`, `fy-swirl`, and `fy-hatch` visuals while preserving 100% of HMS data and workflows.

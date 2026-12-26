@@ -58,6 +58,7 @@ import {
   translate,
 } from "@/lib/constants/hms-constants";
 import { DISPLAY_DATE } from "@/lib/date-utils";
+import { makeInitials } from "@/lib/utils";
 import type { NavItemId, StatusBellItem } from "@/types/hms.types";
 import { HmsModals } from "./hms-modals";
 
@@ -145,6 +146,7 @@ export function HmsShell({
   const pathname = usePathname();
   const reduce = useReducedMotion();
   const {
+    config,
     locale,
     setLocale,
     theme,
@@ -211,19 +213,19 @@ export function HmsShell({
               <Plus className="h-6 w-6 stroke-[2.75]" />
             </div>
             <div>
-              <h1 className="text-lg font-bold text-foreground">HMS</h1>
-              <p className="text-xs text-muted-foreground">Hospital Management System</p>
+              <h1 className="text-lg font-bold text-foreground">{config.hospitalName}</h1>
+              <p className="text-xs text-muted-foreground">{config.hospitalFullName}</p>
             </div>
           </div>
           <p className="mt-5 text-sm text-muted-foreground">
-            You signed out of <span className="font-semibold text-foreground">admin@hms.local</span>.
+            You signed out of <span className="font-semibold text-foreground">{config.adminEmail}</span>.
           </p>
           <button
             type="button"
             onClick={() => setSignedOut(false)}
             className="fy-primary fy-focus mt-5 h-11 w-full rounded-full text-sm font-semibold"
           >
-            Sign back in as System Administrator
+            Sign back in as {config.adminName}
           </button>
         </div>
       </div>
@@ -250,7 +252,7 @@ export function HmsShell({
           </div>
           {(!sidebarCollapsed || isMobile) && (
             <span className="truncate text-[21px] font-semibold tracking-[-0.03em] text-foreground">
-              {translate(locale, "brand.name")}
+              {config.hospitalName}
             </span>
           )}
         </Link>
@@ -660,14 +662,14 @@ export function HmsShell({
                     className="fy-focus flex items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-1.5 transition hover:bg-card"
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#cdeccf] text-xs font-bold text-[#131a15]">
-                      SA
+                      {makeInitials(config.adminName)}
                     </div>
                     <div className="hidden text-left xl:block">
                       <div className="text-[13px] font-semibold leading-tight text-foreground">
-                        {translate(locale, "user.name")}
+                        {config.adminName}
                       </div>
                       <div className="text-[11px] leading-tight text-muted-foreground">
-                        {translate(locale, "user.email")}
+                        {config.adminEmail}
                       </div>
                     </div>
                     <ChevronDown className="hidden h-4 w-4 text-muted-foreground sm:block" />
@@ -677,10 +679,10 @@ export function HmsShell({
                     <div className="absolute right-0 mt-2 w-60 overflow-hidden rounded-[20px] bg-card py-2 shadow-[var(--fy-pop)]">
                       <div className="border-b border-border px-4 py-2.5">
                         <div className="text-sm font-bold text-foreground">
-                          {translate(locale, "user.name")}
+                          {config.adminName}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {translate(locale, "user.email")} · {translate(locale, "user.role")}
+                          {config.adminEmail} · {config.adminRole}
                         </div>
                       </div>
                       <button

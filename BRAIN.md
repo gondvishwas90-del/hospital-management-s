@@ -6,8 +6,8 @@
 
 ## 1. Project Identity & Setup
 
-- **Brand Name**: **HMS** (Hospital Management System)
-- **Target UX Reference**: Clean-room replication of `https://sanehospital-f7685.web.app/` adapted to **HMS** branding (`admin@hms.local`, `HMS000078+` UHIDs).
+- **Brand Name**: **HMS** (Hospital Management System) — 100% configurable via `src/lib/config/hospital-config.ts` (`DEFAULT_HOSPITAL_CONFIG` & runtime `HmsContext.config`)
+- **Target UX Reference**: Clean-room replication of `https://sanehospital-f7685.web.app/` adapted to configurable **HMS** branding (`config.adminEmail`, `config.uhidPrefix`, `config.tokenPrefix`, `config.currencySymbol`, `config.opdStartHour/EndHour/SlotMinutes`).
 - **GitHub Repository**: `https://github.com/gondvishwas90-del/hospital-management-s.git` (`main` branch)
 - **Tech Stack**:
   - Next.js `16.5.3` (App Router, Turbopack, `cacheComponents: true`, `partialPrefetching: true`)
@@ -44,9 +44,9 @@ src/app/dashboard/<module>/page.tsx  (Thin route orchestration)
 | Module | Route(s) | Status | Key Features Built |
 | --- | --- | --- | --- |
 | **Root / Auth** | `/`, `/login`, `/opengraph-image`, `/twitter-image` | **Done** | `/` redirects to `/dashboard`; `/login` sign-in screen; `1200×630` dynamic OG/Twitter card + metadata |
-| **App Shell** | `src/app/dashboard/_components/` | **Done** | Dark navy sidebar (`#0C1322`, collapsible + mobile drawer), breadcrumb header, `Ctrl+K` global search, date pill, sync badge, Help (`?`) with **English / मराठी** switch & tour, Status Bell (`67`), User menu (`Change password`, `Sign out`) |
-| **Dashboard** | `/dashboard` | **Done** | `Summary` & `Today board` tabs, greeting hero banner, `100%` Setup `12/12` checklist modal, 8 KPI cards (`KpiCard`), 7-day collection chart, IPD occupancy donut (25 beds / 4 wards), Doctor queue table (7 doctors, 6 depts), Recent activity & Audit log modal, Low-stock alerts |
-| **Reception** | `/dashboard/reception`, `/dashboard/reception/new` | **Done** | 4 tabs: `Desk` (6 mini stats, Find patient, Appointments today, Live OPD queue), `Appointments` (10 status cards, 7 sub-tabs, `Alt+←/→/N`, 44-slot 15-min grid), `OPD Queue` (5 KPIs, doctor tabs, 7 status pills, token lifecycle & fee collection), `Patients` (5 KPIs, filters, directory table), 7-section `Register new patient` (`HMS000088+`) |
+| **App Shell** | `src/app/dashboard/_components/` | **Done** | Fernly floating sidebar & header, collapsible + mobile drawer + mobile bottom tab bar, breadcrumb header, `Ctrl+K` global search, date pill, sync badge, Help (`?`) with Theme Light/Dark, `--fy-a` accent picker (`Forest`, `Ocean`, `Teal`, `Ember`), **English / मराठी** switch & tour, Status Bell (`67`), User menu (`Change password`, `Sign out`), `AuditHistoryDrawer` |
+| **Dashboard** | `/dashboard` | **Done** | `Summary` & `Today board` tabs, `PageHeader`, `100%` Setup `12/12` checklist modal, 8 KPI cards (`KpiCard`), 7-day collection pill-bar chart, IPD semi-gauge (25 beds / 4 wards), Doctor queue `AppTable` (7 doctors, 6 depts), Recent activity & `AuditHistoryDrawer`, Low-stock alerts |
+| **Reception** | `/dashboard/reception`, `/dashboard/reception/new` | **Done** | 4 tabs powered by `MetricStrip`, `FilterToolbar`, `AppTable`, `FormSection`, `SelectField`: `Desk` (6 mini stats, Find patient, Appointments today, Live OPD queue), `Appointments` (10 status cards, 7 sub-tabs, `Alt+←/→/N`, configurable OPD slot grid), `OPD Queue` (5 KPIs, doctor tabs, 7 status pills, token lifecycle & fee collection), `Patients` (5 KPIs, filters, `AppTable` directory), 7-section `Register new patient` |
 | **Doctor** | `/dashboard/doctor` | **Stub** | Waiting/consultation workbench, Rx, Lab orders, IPD admission requests |
 | **IPD** | `/dashboard/ipd` | **Stub** | 4 wards / 25 beds (`General 0/7`, `Semi-Private 1/8`, `Private 1/2`, `ICU 2/8`), nurse assignment, vitals, rounds |
 | **Billing & Accounts** | `/dashboard/billing` | **Stub** | OPD/IPD/Lab/Rx invoicing, Cash/UPI/Card receipts, dues settlement |

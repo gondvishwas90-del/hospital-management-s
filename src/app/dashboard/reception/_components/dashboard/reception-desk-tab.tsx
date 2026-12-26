@@ -8,7 +8,6 @@ import {
   CalendarCheck,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   Hourglass,
   IndianRupee,
   ListChecks,
@@ -16,6 +15,7 @@ import {
   UserPlus,
   Users,
 } from "lucide-react";
+import { MetricStrip, type MetricStripItem } from "@/components/metrics/metric-strip";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { useReception } from "@/features/reception/hooks/use-reception";
@@ -26,6 +26,7 @@ import {
   TODAY_ISO,
   TOMORROW_ISO,
 } from "@/lib/date-utils";
+import { formatMoney } from "@/lib/utils";
 import type { PatientRecord } from "@/types/hms.types";
 
 export function ReceptionDeskTab({
@@ -40,6 +41,7 @@ export function ReceptionDeskTab({
   onSelectPatient: (p: PatientRecord) => void;
 }) {
   const {
+    config,
     patients,
     appointments,
     encounters,
@@ -98,13 +100,13 @@ export function ReceptionDeskTab({
   const onOpdDoctors = DOCTORS_MASTER.filter((d) => d.isOnOpd);
   const offOpdDoctors = DOCTORS_MASTER.filter((d) => !d.isOnOpd);
 
-  const miniStats = [
-    { label: "Today's OPD", value: activeEncounters.length, icon: Users, onClick: () => onNavigateTab("queue") },
-    { label: "Waiting", value: waitingCount, icon: Hourglass, onClick: () => onNavigateTab("queue") },
-    { label: "In consultation", value: consultingCount, icon: BriefcaseMedical, onClick: () => onNavigateTab("queue") },
-    { label: "Completed", value: completedCount, icon: CheckCircle2, onClick: () => onNavigateTab("queue") },
-    { label: "New registrations", value: newRegistrationsCount, icon: UserPlus, onClick: () => onNavigateTab("patients") },
-    { label: "Collected today", value: `₹${collectionToday}`, icon: IndianRupee, onClick: () => onNavigateTab("queue") },
+  const miniStats: MetricStripItem[] = [
+    { id: "today", label: "Today's OPD", value: activeEncounters.length, icon: <Users className="h-4 w-4" />, onClick: () => onNavigateTab("queue") },
+    { id: "waiting", label: "Waiting", value: waitingCount, icon: <Hourglass className="h-4 w-4" />, onClick: () => onNavigateTab("queue") },
+    { id: "consulting", label: "In consultation", value: consultingCount, icon: <BriefcaseMedical className="h-4 w-4" />, onClick: () => onNavigateTab("queue") },
+    { id: "completed", label: "Completed", value: completedCount, icon: <CheckCircle2 className="h-4 w-4" />, onClick: () => onNavigateTab("queue") },
+    { id: "registrations", label: "New registrations", value: newRegistrationsCount, icon: <UserPlus className="h-4 w-4" />, onClick: () => onNavigateTab("patients") },
+    { id: "collected", label: "Collected today", value: formatMoney(collectionToday, config.currencySymbol), icon: <IndianRupee className="h-4 w-4" />, onClick: () => onNavigateTab("queue") },
   ];
 
   return (
@@ -120,30 +122,10 @@ export function ReceptionDeskTab({
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        {miniStats.map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <button
-              key={stat.label}
-              type="button"
-              onClick={stat.onClick}
-              className="fy-focus flex items-center justify-between gap-2 rounded-[20px] bg-card px-3.5 py-3 text-left shadow-[var(--fy-shadow)] transition hover:-translate-y-0.5"
-            >
-              <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fy-soft)] text-[var(--fy-text)]">
-                  <Icon className="h-4 w-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-bold leading-tight text-foreground">{stat.value}</div>
-                  <div className="truncate text-[11px] text-muted-foreground">{stat.label}</div>
-                </div>
-              </div>
-              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            </button>
-          );
-        })}
-      </div>
+      <MetricStrip
+        items={miniStats}
+        className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 [&>button]:min-w-0"
+      />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         <div className="space-y-5 xl:col-span-7">

@@ -4,6 +4,7 @@ import { useHms } from "@/contexts/hms-context";
 
 export function useReception() {
   const {
+    config,
     patients,
     appointments,
     encounters,
@@ -17,6 +18,7 @@ export function useReception() {
   } = useHms();
 
   return {
+    config,
     patients,
     appointments,
     encounters,

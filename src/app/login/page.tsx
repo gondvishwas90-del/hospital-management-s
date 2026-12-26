@@ -8,7 +8,7 @@ import { useHms } from "@/contexts/hms-context";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { setSignedOut, theme, accent } = useHms();
+  const { setSignedOut, theme, accent, config } = useHms();
 
   return (
     <div
@@ -21,12 +21,12 @@ export default function LoginPage() {
             <Plus className="h-6 w-6 stroke-[2.75]" />
           </div>
           <div>
-            <h1 className="text-lg font-bold text-foreground">HMS</h1>
-            <p className="text-xs text-muted-foreground">Hospital Management System</p>
+            <h1 className="text-lg font-bold text-foreground">{config.hospitalName}</h1>
+            <p className="text-xs text-muted-foreground">{config.hospitalFullName}</p>
           </div>
         </div>
         <p className="mt-5 text-sm text-muted-foreground">
-          Sign in as <span className="font-semibold text-foreground">admin@hms.local</span> (Super Admin).
+          Sign in as <span className="font-semibold text-foreground">{config.adminEmail}</span> ({config.adminRole}).
         </p>
         <Button
           className="mt-5 h-11 w-full text-sm"

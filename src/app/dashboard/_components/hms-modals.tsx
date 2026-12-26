@@ -9,10 +9,10 @@ import {
   Keyboard,
   ListChecks,
   Search,
-  ShieldAlert,
   X,
 } from "lucide-react";
 import { AppFormModal } from "@/components/shared/app-form-modal";
+import { AuditHistoryDrawer } from "@/components/shared/audit-history-drawer";
 import { useHms } from "@/contexts/hms-context";
 import { SETUP_CHECKLIST } from "@/lib/constants/hms-constants";
 import { RECENT_ACTIVITY, SEARCHABLE_RECORDS } from "@/lib/data/hms-seed";
@@ -34,6 +34,7 @@ const TOUR_STEPS = [
 
 export function HmsModals() {
   const {
+    config,
     searchOpen,
     setSearchOpen,
     checklistOpen,
@@ -86,7 +87,7 @@ export function HmsModals() {
       setPwdMessage("New password and confirmation do not match.");
       return;
     }
-    setPwdMessage("Password updated for admin@hms.local.");
+    setPwdMessage(`Password updated for ${config.adminEmail}.`);
     setCurrentPwd("");
     setNewPwd("");
     setConfirmPwd("");
@@ -277,7 +278,7 @@ export function HmsModals() {
           setPwdMessage(null);
         }}
         title="Change password"
-        subtitle="System Administrator (admin@hms.local)"
+        subtitle={`${config.adminName} (${config.adminEmail})`}
         icon={
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
             <KeyRound className="h-4 w-4" />
@@ -335,35 +336,13 @@ export function HmsModals() {
         </form>
       </AppFormModal>
 
-      <AppFormModal
+      <AuditHistoryDrawer
         open={auditDrawerOpen}
         onClose={() => setAuditDrawerOpen(false)}
         title="Security & Audit Log"
-        subtitle="Authentication and system events for HMS"
-        icon={
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-            <ShieldAlert className="h-4 w-4" />
-          </div>
-        }
-        maxWidth="max-w-xl"
-      >
-        <div className="max-h-[60vh] divide-y divide-slate-100 overflow-y-auto px-5 py-3">
-          {RECENT_ACTIVITY.map((event) => (
-            <div key={event.id} className="flex items-start gap-3 py-3">
-              <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full border-2 border-blue-600 bg-white" />
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-semibold text-slate-900">
-                  {event.action} · {event.module}
-                </div>
-                {event.detail && <div className="text-xs text-rose-600">{event.detail}</div>}
-                <div className="mt-0.5 text-xs text-slate-500">
-                  {event.actor} · {event.timestamp}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </AppFormModal>
+        subtitle={`Authentication and system events for ${config.hospitalName}`}
+        events={RECENT_ACTIVITY}
+      />
 
       {tourStep !== null && (
         <div className="fixed bottom-5 right-5 z-50 w-80 rounded-2xl border border-blue-200 bg-white p-4 shadow-2xl">

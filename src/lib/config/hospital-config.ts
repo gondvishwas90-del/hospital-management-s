@@ -1,0 +1,45 @@
+import type { Locale, ThemeMode } from "@/types/hms.types";
+
+export interface HospitalConfig {
+  hospitalName: string;
+  hospitalFullName: string;
+  adminName: string;
+  adminRole: string;
+  adminEmail: string;
+  uhidPrefix: string;
+  uhidPadLength: number;
+  tokenPrefix: string;
+  tokenPadLength: number;
+  currencySymbol: string;
+  currencyLocale: string;
+  opdStartHour: number;
+  opdEndHour: number;
+  opdSlotMinutes: number;
+  defaultTheme: ThemeMode;
+  defaultAccent: string;
+  defaultLocale: Locale;
+}
+
+/**
+ * Single source of truth for all tenant branding, numbering, currency,
+ * OPD scheduling windows, and default appearance settings across HMS.
+ */
+export const DEFAULT_HOSPITAL_CONFIG: HospitalConfig = {
+  hospitalName: "HMS",
+  hospitalFullName: "Hospital Management System",
+  adminName: "System Administrator",
+  adminRole: "Super Admin",
+  adminEmail: "admin@hms.local",
+  uhidPrefix: "HMS",
+  uhidPadLength: 6,
+  tokenPrefix: "T-",
+  tokenPadLength: 3,
+  currencySymbol: "₹",
+  currencyLocale: "en-IN",
+  opdStartHour: 9,
+  opdEndHour: 20,
+  opdSlotMinutes: 15,
+  defaultTheme: "light",
+  defaultAccent: "#1d7347",
+  defaultLocale: "en",
+};

@@ -5,15 +5,18 @@ import {
   BriefcaseMedical,
   Calendar,
   CheckCircle2,
-  ChevronRight,
   Hourglass,
   Inbox,
   IndianRupee,
   Receipt,
-  Search,
   Users,
 } from "lucide-react";
+import { MetricStrip, type MetricStripItem } from "@/components/metrics/metric-strip";
 import { EmptyState } from "@/components/shared/empty-state";
+import {
+  FilterToolbar,
+  type FilterPillOption,
+} from "@/components/shared/filter-toolbar";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { useReception } from "@/features/reception/hooks/use-reception";
@@ -21,9 +24,10 @@ import { filterOpdEncounters } from "@/features/reception/services/reception.ser
 import type { QueuePillFilter } from "@/features/reception/types/reception.types";
 import { getEncounterStatusTone } from "@/features/reception/utils/reception.utils";
 import { DOCTORS_MASTER } from "@/lib/constants/hms-constants";
+import { formatMoney } from "@/lib/utils";
 
 export function OpdQueueTab() {
-  const { encounters, updateEncounterStatus, collectEncounterPayment } = useReception();
+  const { config, encounters, updateEncounterStatus, collectEncounterPayment } = useReception();
   const [selectedDoctorId, setSelectedDoctorId] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusPill, setStatusPill] = useState<QueuePillFilter>("active");
@@ -50,12 +54,12 @@ export function OpdQueueTab() {
     [encounters, searchQuery, selectedDoctorId, statusPill]
   );
 
-  const kpiCards = [
-    { label: "Total", value: stats.total, icon: Users, onClick: () => setStatusPill("all") },
-    { label: "Waiting", value: stats.waiting, icon: Hourglass, onClick: () => setStatusPill("waiting") },
-    { label: "In consultation", value: stats.consulting, icon: BriefcaseMedical, onClick: () => setStatusPill("in-consultation") },
-    { label: "Completed", value: stats.completed, icon: CheckCircle2, onClick: () => setStatusPill("completed") },
-    { label: "Unpaid", value: stats.unpaid, icon: Receipt, onClick: () => setStatusPill("all") },
+  const kpiCards: MetricStripItem[] = [
+    { id: "all", label: "Total", value: stats.total, icon: <Users className="h-4 w-4" />, onClick: () => setStatusPill("all") },
+    { id: "waiting", label: "Waiting", value: stats.waiting, icon: <Hourglass className="h-4 w-4" />, onClick: () => setStatusPill("waiting") },
+    { id: "in-consultation", label: "In consultation", value: stats.consulting, icon: <BriefcaseMedical className="h-4 w-4" />, onClick: () => setStatusPill("in-consultation") },
+    { id: "completed", label: "Completed", value: stats.completed, icon: <CheckCircle2 className="h-4 w-4" />, onClick: () => setStatusPill("completed") },
+    { id: "unpaid", label: "Unpaid", value: stats.unpaid, icon: <Receipt className="h-4 w-4" />, onClick: () => setStatusPill("all") },
   ];
 
   const doctorTabs = [
@@ -67,18 +71,13 @@ export function OpdQueueTab() {
     })),
   ];
 
-  const filterPills: Array<{
-    id: QueuePillFilter;
-    label: string;
-    dot?: string;
-    hasCalendar?: boolean;
-  }> = [
+  const filterPills: FilterPillOption<QueuePillFilter>[] = [
     { id: "active", label: "Active queue" },
-    { id: "waiting", label: "Waiting", dot: "bg-[var(--fy-amber)]" },
-    { id: "in-consultation", label: "In Consultation", dot: "bg-blue-500" },
-    { id: "completed", label: "Completed", dot: "bg-[var(--fy-600)]" },
-    { id: "cancelled", label: "Cancelled", dot: "bg-[var(--fy-rose)]" },
-    { id: "appointments", label: "Appointments", hasCalendar: true },
+    { id: "waiting", label: "Waiting", dotColorClass: "bg-[var(--fy-amber)]" },
+    { id: "in-consultation", label: "In Consultation", dotColorClass: "bg-blue-500" },
+    { id: "completed", label: "Completed", dotColorClass: "bg-[var(--fy-600)]" },
+    { id: "cancelled", label: "Cancelled", dotColorClass: "bg-[var(--fy-rose)]" },
+    { id: "appointments", label: "Appointments", icon: <Calendar className="h-3.5 w-3.5" /> },
     { id: "all", label: "All" },
   ];
 
@@ -95,30 +94,7 @@ export function OpdQueueTab() {
         }
       />
 
-      <div className="flex flex-wrap gap-3">
-        {kpiCards.map((card) => {
-          const Icon = card.icon;
-          return (
-            <button
-              key={card.label}
-              type="button"
-              onClick={card.onClick}
-              className="flex min-w-[150px] items-center justify-between gap-3 rounded-[20px] bg-card px-4 py-3 text-left shadow-[var(--fy-shadow)] transition hover:-translate-y-0.5"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--fy-soft)] text-[var(--fy-text)]">
-                  <Icon className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="text-sm font-bold leading-tight text-foreground">{card.value}</div>
-                  <div className="text-[11px] text-muted-foreground">{card.label}</div>
-                </div>
-              </div>
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-            </button>
-          );
-        })}
-      </div>
+      <MetricStrip items={kpiCards} />
 
       <div className="flex items-center gap-5 overflow-x-auto border-b border-border pb-0 text-xs">
         {doctorTabs.map((tab) => {
@@ -147,37 +123,15 @@ export function OpdQueueTab() {
         })}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-[20px] bg-card p-4 shadow-[var(--fy-shadow)]">
-        <div className="flex min-w-[220px] flex-1 items-center gap-2 rounded-full bg-muted px-4 py-2 focus-within:ring-2 focus-within:ring-[var(--fy-600)]">
-          <Search className="h-4 w-4 shrink-0 text-foreground" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Name, UHID, mobile or token..."
-            className="w-full bg-transparent text-xs text-foreground outline-none placeholder:text-[var(--fy-faint)]"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {filterPills.map((pill) => {
-            const active = statusPill === pill.id;
-            return (
-              <button
-                key={pill.id}
-                type="button"
-                onClick={() => setStatusPill(pill.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                  active ? "fy-primary text-[#f2f8f4]" : "bg-muted text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {pill.dot && <span className={`h-2 w-2 rounded-full ${pill.dot}`} />}
-                {pill.hasCalendar && <Calendar className="h-3.5 w-3.5" />}
-                <span>{pill.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      <div className="rounded-[20px] bg-card p-4 shadow-[var(--fy-shadow)]">
+        <FilterToolbar
+          searchValue={searchQuery}
+          onSearchChange={setSearchQuery}
+          searchPlaceholder="Name, UHID, mobile or token..."
+          pills={filterPills}
+          activePill={statusPill}
+          onPillChange={setStatusPill}
+        />
       </div>
 
       <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)]">
@@ -215,7 +169,7 @@ export function OpdQueueTab() {
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   {enc.paid ? (
                     <span className="rounded-full bg-[var(--fy-soft)] px-3 py-1 font-semibold text-[var(--fy-text)]">
-                      Paid ₹{enc.fee} ({enc.paymentMode})
+                      Paid {formatMoney(enc.fee, config.currencySymbol)} ({enc.paymentMode})
                     </span>
                   ) : (
                     <button
@@ -224,7 +178,7 @@ export function OpdQueueTab() {
                       className="inline-flex items-center gap-1 rounded-full bg-[var(--fy-amber-bg)] px-3 py-1.5 font-semibold text-[var(--fy-amber)]"
                     >
                       <IndianRupee className="h-3 w-3" />
-                      Collect ₹{enc.fee}
+                      Collect {formatMoney(enc.fee, config.currencySymbol)}
                     </button>
                   )}
 

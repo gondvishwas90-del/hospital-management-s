@@ -8,10 +8,13 @@ import {
   Stethoscope,
   UserCheck,
 } from "lucide-react";
+import { SelectField } from "@/components/forms/form-fields";
 import { AppFormModal } from "@/components/shared/app-form-modal";
 import { Button } from "@/components/ui/button";
+import { useHms } from "@/contexts/hms-context";
 import { DOCTORS_MASTER } from "@/lib/constants/hms-constants";
-import { STANDARD_OPD_SLOTS, TODAY_ISO } from "@/lib/date-utils";
+import { generateTimeSlots, TODAY_ISO } from "@/lib/date-utils";
+import { formatMoney } from "@/lib/utils";
 import type { PatientRecord, PaymentMode } from "@/types/hms.types";
 import { useReception } from "../hooks/use-reception";
 
@@ -24,6 +27,7 @@ export function OpdVisitModal({
   onClose: () => void;
   onCreated?: (token: string, doctorName: string) => void;
 }) {
+  const { config } = useHms();
   const { createOpdVisit } = useReception();
   const [doctorId, setDoctorId] = useState(DOCTORS_MASTER[0].id);
   const [complaint, setComplaint] = useState(patient.complaint ?? "");
@@ -65,27 +69,20 @@ export function OpdVisitModal({
       maxWidth="max-w-md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 p-5">
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">
-            Assign Doctor *
-          </label>
-          <select
-            value={doctorId}
-            onChange={(e) => {
-              const nextId = e.target.value;
-              setDoctorId(nextId);
-              const doc = DOCTORS_MASTER.find((d) => d.id === nextId);
-              if (doc) setFee(doc.consultationFee);
-            }}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500"
-          >
-            {DOCTORS_MASTER.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name} — {d.department} {d.isOnOpd ? "(On OPD)" : ""}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField
+          label="Assign Doctor *"
+          value={doctorId}
+          placeholder=""
+          onChange={(nextId) => {
+            setDoctorId(nextId);
+            const doc = DOCTORS_MASTER.find((d) => d.id === nextId);
+            if (doc) setFee(doc.consultationFee);
+          }}
+          options={DOCTORS_MASTER.map((d) => ({
+            value: d.id,
+            label: `${d.name} — ${d.department} ${d.isOnOpd ? "(On OPD)" : ""}`,
+          }))}
+        />
 
         <div>
           <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -102,30 +99,27 @@ export function OpdVisitModal({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              OPD Fee (₹)
+            <label className="mb-1 block text-[11px] font-semibold text-[var(--fy-text)]">
+              OPD Fee ({config.currencySymbol})
             </label>
             <input
               type="number"
               min={0}
               value={fee}
               onChange={(e) => setFee(Number(e.target.value) || 0)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500"
+              className="w-full rounded-xl border border-border bg-muted px-3 py-2.5 text-sm text-foreground outline-none focus:border-[var(--fy-600)]"
             />
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Payment Status
-            </label>
-            <select
-              value={paid ? "paid" : "unpaid"}
-              onChange={(e) => setPaid(e.target.value === "paid")}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500"
-            >
-              <option value="paid">Collect now (Paid)</option>
-              <option value="unpaid">Pay later (Unpaid)</option>
-            </select>
-          </div>
+          <SelectField
+            label="Payment Status"
+            value={paid ? "paid" : "unpaid"}
+            placeholder=""
+            onChange={(val) => setPaid(val === "paid")}
+            options={[
+              { value: "paid", label: "Collect now (Paid)" },
+              { value: "unpaid", label: "Pay later (Unpaid)" },
+            ]}
+          />
         </div>
 
         {paid && (
@@ -181,7 +175,13 @@ export function BookAppointmentModal({
   onClose: () => void;
   onBooked?: (patientName: string, slot: string) => void;
 }) {
+  const { config } = useHms();
   const { patients, bookAppointment } = useReception();
+  const opdSlots = generateTimeSlots(
+    config.opdStartHour,
+    config.opdEndHour,
+    config.opdSlotMinutes
+  );
   const [patientId, setPatientId] = useState(
     initialPatient?.id ?? patients[0]?.id ?? ""
   );
@@ -221,68 +221,47 @@ export function BookAppointmentModal({
       maxWidth="max-w-md"
     >
       <form onSubmit={handleSubmit} className="space-y-4 p-5">
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">
-            Patient *
-          </label>
-          <select
-            value={patientId}
-            onChange={(e) => setPatientId(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500"
-          >
-            {patients.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.fullName} ({p.uhid}) · {p.mobile}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField
+          label="Patient *"
+          value={patientId}
+          placeholder=""
+          onChange={setPatientId}
+          options={patients.map((p) => ({
+            value: p.id,
+            label: `${p.fullName} (${p.uhid}) · ${p.mobile}`,
+          }))}
+        />
 
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">
-            Doctor *
-          </label>
-          <select
-            value={doctorId}
-            onChange={(e) => setDoctorId(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500"
-          >
-            {DOCTORS_MASTER.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name} — {d.department}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectField
+          label="Doctor *"
+          value={doctorId}
+          placeholder=""
+          onChange={setDoctorId}
+          options={DOCTORS_MASTER.map((d) => ({
+            value: d.id,
+            label: `${d.name} — ${d.department}`,
+          }))}
+        />
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
+            <label className="mb-1 block text-[11px] font-semibold text-[var(--fy-text)]">
               Date *
             </label>
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500"
+              className="w-full rounded-xl border border-border bg-muted px-3 py-2.5 text-sm text-foreground outline-none focus:border-[var(--fy-600)]"
             />
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Time Slot *
-            </label>
-            <select
-              value={timeSlot}
-              onChange={(e) => setTimeSlot(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500"
-            >
-              {STANDARD_OPD_SLOTS.map((slot) => (
-                <option key={slot} value={slot}>
-                  {slot}
-                </option>
-              ))}
-            </select>
-          </div>
+          <SelectField
+            label="Time Slot *"
+            value={timeSlot}
+            placeholder=""
+            onChange={setTimeSlot}
+            options={opdSlots}
+          />
         </div>
 
         <div>
@@ -320,6 +299,7 @@ export function PatientProfileModal({
   onOpdVisit: (p: PatientRecord) => void;
   onBookAppointment: (p: PatientRecord) => void;
 }) {
+  const { config } = useHms();
   if (!patient) return null;
 
   return (
@@ -356,7 +336,9 @@ export function PatientProfileModal({
                 patient.balanceDue > 0 ? "text-rose-600" : "text-emerald-600"
               }`}
             >
-              {patient.balanceDue > 0 ? `₹${patient.balanceDue}` : "No dues"}
+              {patient.balanceDue > 0
+                ? formatMoney(patient.balanceDue, config.currencySymbol)
+                : "No dues"}
             </div>
           </div>
         </div>

@@ -14,6 +14,7 @@ import {
   UserCheck,
   UserX,
 } from "lucide-react";
+import { MetricStrip, type MetricStripItem } from "@/components/metrics/metric-strip";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { useReception } from "@/features/reception/hooks/use-reception";
@@ -21,10 +22,11 @@ import { computeAppointmentCounts } from "@/features/reception/services/receptio
 import { DOCTORS_MASTER } from "@/lib/constants/hms-constants";
 import {
   formatDateLabel,
+  generateTimeSlots,
   shiftIsoDate,
-  STANDARD_OPD_SLOTS,
   TODAY_ISO,
 } from "@/lib/date-utils";
+import { formatMoney } from "@/lib/utils";
 import type { AppointmentStatus } from "@/types/hms.types";
 
 type SubView =
@@ -41,7 +43,11 @@ export function AppointmentsTab({
 }: {
   onOpenBooking: (opts?: { doctorId?: string; timeSlot?: string; date?: string }) => void;
 }) {
-  const { appointments, updateAppointmentStatus } = useReception();
+  const { config, appointments, updateAppointmentStatus } = useReception();
+  const opdSlots = useMemo(
+    () => generateTimeSlots(config.opdStartHour, config.opdEndHour, config.opdSlotMinutes),
+    [config.opdEndHour, config.opdSlotMinutes, config.opdStartHour]
+  );
   const [selectedDate, setSelectedDate] = useState(TODAY_ISO);
   const [selectedDoctorId, setSelectedDoctorId] = useState("all");
   const [subView, setSubView] = useState<SubView>("schedule");
@@ -74,17 +80,17 @@ export function AppointmentsTab({
     [dayAppointments]
   );
 
-  const statusCards = [
-    { key: "all" as const, label: "Today's appointments", value: counts.today, icon: Calendar },
-    { key: "booked" as const, label: "Booked", value: counts.booked, icon: Calendar },
-    { key: "confirmed" as const, label: "Confirmed", value: counts.confirmed, icon: CalendarCheck },
-    { key: "checked-in" as const, label: "Checked-in", value: counts.checkedIn, icon: UserCheck },
-    { key: "waiting" as const, label: "Waiting", value: counts.waiting, icon: Hourglass },
-    { key: "in-consultation" as const, label: "In consultation", value: counts.inConsultation, icon: BriefcaseMedical },
-    { key: "completed" as const, label: "Completed", value: counts.completed, icon: CheckCircle2 },
-    { key: "cancelled" as const, label: "Cancelled", value: counts.cancelled, icon: CalendarX },
-    { key: "no-show" as const, label: "No-show", value: counts.noShow, icon: UserX },
-    { key: "follow-up" as const, label: "Follow-ups due", value: counts.followUps, icon: CalendarClock },
+  const statusCards: MetricStripItem[] = [
+    { id: "all", label: "Today's appointments", value: counts.today, icon: <Calendar className="h-4 w-4" />, active: statusFilter === "all", onClick: () => setStatusFilter("all") },
+    { id: "booked", label: "Booked", value: counts.booked, icon: <Calendar className="h-4 w-4" />, active: statusFilter === "booked", onClick: () => { setStatusFilter("booked"); setSubView("list"); } },
+    { id: "confirmed", label: "Confirmed", value: counts.confirmed, icon: <CalendarCheck className="h-4 w-4" />, active: statusFilter === "confirmed", onClick: () => { setStatusFilter("confirmed"); setSubView("list"); } },
+    { id: "checked-in", label: "Checked-in", value: counts.checkedIn, icon: <UserCheck className="h-4 w-4" />, active: statusFilter === "checked-in", onClick: () => { setStatusFilter("checked-in"); setSubView("list"); } },
+    { id: "waiting", label: "Waiting", value: counts.waiting, icon: <Hourglass className="h-4 w-4" />, active: statusFilter === "waiting", onClick: () => { setStatusFilter("waiting"); setSubView("list"); } },
+    { id: "in-consultation", label: "In consultation", value: counts.inConsultation, icon: <BriefcaseMedical className="h-4 w-4" />, active: statusFilter === "in-consultation", onClick: () => { setStatusFilter("in-consultation"); setSubView("list"); } },
+    { id: "completed", label: "Completed", value: counts.completed, icon: <CheckCircle2 className="h-4 w-4" />, active: statusFilter === "completed", onClick: () => { setStatusFilter("completed"); setSubView("list"); } },
+    { id: "cancelled", label: "Cancelled", value: counts.cancelled, icon: <CalendarX className="h-4 w-4" />, active: statusFilter === "cancelled", onClick: () => { setStatusFilter("cancelled"); setSubView("list"); } },
+    { id: "no-show", label: "No-show", value: counts.noShow, icon: <UserX className="h-4 w-4" />, active: statusFilter === "no-show", onClick: () => { setStatusFilter("no-show"); setSubView("list"); } },
+    { id: "follow-up", label: "Follow-ups due", value: counts.followUps, icon: <CalendarClock className="h-4 w-4" />, active: statusFilter === "follow-up", onClick: () => { setStatusFilter("follow-up"); setSubView("list"); } },
   ];
 
   const scheduleDoctors = useMemo(() => {
@@ -126,38 +132,7 @@ export function AppointmentsTab({
         }
       />
 
-      <div className="flex flex-wrap gap-3">
-        {statusCards.map((card) => {
-          const Icon = card.icon;
-          const active = statusFilter === card.key;
-          return (
-            <button
-              key={card.key}
-              type="button"
-              onClick={() => {
-                setStatusFilter(card.key);
-                if (card.key !== "all") setSubView("list");
-              }}
-              className={`flex min-w-[148px] items-center justify-between gap-2.5 rounded-[20px] px-3.5 py-2.5 text-left shadow-[var(--fy-shadow)] transition ${
-                active
-                  ? "bg-[var(--fy-soft)] ring-2 ring-[var(--fy-600)]"
-                  : "bg-card hover:-translate-y-0.5"
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fy-soft)] text-[var(--fy-text)]">
-                  <Icon className="h-4 w-4" />
-                </div>
-                <div>
-                  <div className="text-sm font-bold leading-tight text-foreground">{card.value}</div>
-                  <div className="text-[11px] text-muted-foreground">{card.label}</div>
-                </div>
-              </div>
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-            </button>
-          );
-        })}
-      </div>
+      <MetricStrip items={statusCards} />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5 rounded-full bg-card p-1 shadow-[var(--fy-shadow)]">
@@ -225,12 +200,12 @@ export function AppointmentsTab({
                 <div className="mb-4">
                   <h3 className="text-base font-semibold text-foreground">{doc.name}</h3>
                   <p className="text-xs text-muted-foreground">
-                    {doc.department} · {doc.opdWindow} · {docAppts.length}/{STANDARD_OPD_SLOTS.length} booked
+                    {doc.department} · {doc.opdWindow} · {docAppts.length}/{opdSlots.length} booked
                   </p>
                 </div>
 
                 <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 md:grid-cols-9 lg:grid-cols-13">
-                  {STANDARD_OPD_SLOTS.map((slot) => {
+                  {opdSlots.map((slot) => {
                     const booked = docAppts.find((a) => a.timeSlot === slot);
                     return (
                       <button
@@ -268,7 +243,7 @@ export function AppointmentsTab({
                 <div>
                   <div className="font-bold text-foreground">{d.name}</div>
                   <div className="text-muted-foreground">
-                    {d.department} · Window: {d.opdWindow} · Fee: ₹{d.consultationFee}
+                    {d.department} · Window: {d.opdWindow} · Fee: {formatMoney(d.consultationFee, config.currencySymbol)}
                   </div>
                 </div>
                 <span

@@ -12,6 +12,7 @@ import {
   Smile,
   UserPlus,
 } from "lucide-react";
+import { FormSection, SelectField } from "@/components/forms/form-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useReception } from "@/features/reception/hooks/use-reception";
@@ -67,8 +68,6 @@ export function RegisterPatientView({
   const [hospitalConsent, setHospitalConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const selectClass =
-    "w-full rounded-xl border border-border bg-muted px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-[var(--fy-600)]";
   const inputClass =
     "border-border bg-muted text-foreground placeholder:text-[var(--fy-faint)] focus:border-[var(--fy-600)]";
 
@@ -139,18 +138,14 @@ export function RegisterPatientView({
         </h2>
       </div>
 
-      <div className="mx-auto max-w-3xl rounded-[22px] bg-card p-6 shadow-[var(--fy-shadow)] sm:p-7">
+      <div className="mx-auto max-w-3xl space-y-6 rounded-[22px] bg-card p-6 shadow-[var(--fy-shadow)] sm:p-7">
         {error && (
-          <div className="mb-5 rounded-xl bg-[var(--fy-rose-bg)] px-4 py-2.5 text-xs font-semibold text-[var(--fy-rose)]">
+          <div className="rounded-xl bg-[var(--fy-rose-bg)] px-4 py-2.5 text-xs font-semibold text-[var(--fy-rose)]">
             {error}
           </div>
         )}
 
-        <section className="space-y-4">
-          <div className="flex items-center gap-2 text-sm font-bold text-foreground">
-            <IdCard className="h-4 w-4 text-[var(--fy-mark)]" />
-            <span>Identity</span>
-          </div>
+        <FormSection title="Identity" icon={<IdCard className="h-4 w-4" />}>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input className={inputClass} type="text" value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Full name *" />
@@ -202,38 +197,18 @@ export function RegisterPatientView({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input className={inputClass} type="text" value={guardianName} onChange={(e) => setGuardianName(e.target.value)} placeholder="Father / husband / guardian name" />
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-[var(--fy-text)]">Relation</label>
-              <select value={relation} onChange={(e) => setRelation(e.target.value)} className={selectClass}>
-                <option value="">—</option>
-                {RELATION_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            </div>
+            <SelectField label="Relation" value={relation} onChange={setRelation} options={RELATION_OPTIONS} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-[var(--fy-text)]">Marital status</label>
-              <select value={maritalStatus} onChange={(e) => setMaritalStatus(e.target.value)} className={selectClass}>
-                <option value="">—</option>
-                {MARITAL_STATUS_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            </div>
+            <SelectField label="Marital status" value={maritalStatus} onChange={setMaritalStatus} options={MARITAL_STATUS_OPTIONS} />
             <div className="flex items-end">
               <Input className={inputClass} type="text" value={occupation} onChange={(e) => setOccupation(e.target.value)} placeholder="Occupation" />
             </div>
           </div>
-        </section>
+        </FormSection>
 
-        <section className="mt-7 space-y-3 border-t border-border pt-6">
-          <div className="flex items-center gap-2 text-sm font-bold text-foreground">
-            <Smile className="h-4 w-4 text-[var(--fy-mark)]" />
-            <span>Reason for visit</span>
-          </div>
+        <FormSection title="Reason for visit" icon={<Smile className="h-4 w-4" />}>
           <textarea
             rows={3}
             value={complaint}
@@ -258,24 +233,16 @@ export function RegisterPatientView({
               );
             })}
           </div>
-        </section>
+        </FormSection>
 
-        <section className="mt-7 space-y-3 border-t border-border pt-6">
-          <div className="flex items-center gap-2 text-sm font-bold text-foreground">
-            <ShieldPlus className="h-4 w-4 text-[var(--fy-mark)]" />
-            <span>Medical alerts</span>
-          </div>
+        <FormSection title="Medical alerts" icon={<ShieldPlus className="h-4 w-4" />}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input className={inputClass} type="text" value={allergies} onChange={(e) => setAllergies(e.target.value)} placeholder="Known allergies" />
             <Input className={inputClass} type="text" value={longTermConditions} onChange={(e) => setLongTermConditions(e.target.value)} placeholder="Long-term conditions" />
           </div>
-        </section>
+        </FormSection>
 
-        <section className="mt-7 space-y-4 border-t border-border pt-6">
-          <div className="flex items-center gap-2 text-sm font-bold text-foreground">
-            <BookUser className="h-4 w-4 text-[var(--fy-mark)]" />
-            <span>Contact</span>
-          </div>
+        <FormSection title="Contact" icon={<BookUser className="h-4 w-4" />}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input className={inputClass} type="tel" value={alternateMobile} onChange={(e) => setAlternateMobile(e.target.value)} placeholder="Alternate mobile" />
             <Input className={inputClass} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" />
@@ -284,55 +251,23 @@ export function RegisterPatientView({
             <Input className={inputClass} type="text" value={stateName} onChange={(e) => setStateName(e.target.value)} placeholder="State" />
             <Input className={inputClass} type="text" value={pinCode} onChange={(e) => setPinCode(e.target.value)} placeholder="PIN code" maxLength={6} />
           </div>
-        </section>
+        </FormSection>
 
-        <section className="mt-7 space-y-4 border-t border-border pt-6">
-          <div className="flex items-center gap-2 text-sm font-bold text-foreground">
-            <BadgeInfo className="h-4 w-4 text-[var(--fy-mark)]" />
-            <span>Additional details</span>
-          </div>
+        <FormSection title="Additional details" icon={<BadgeInfo className="h-4 w-4" />}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-[var(--fy-text)]">Blood group</label>
-              <select value={bloodGroup} onChange={(e) => setBloodGroup(e.target.value)} className={selectClass}>
-                <option value="">—</option>
-                {BLOOD_GROUP_OPTIONS.map((bg) => (
-                  <option key={bg} value={bg}>{bg}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-[var(--fy-text)]">ID proof type</label>
-              <select value={idProofType} onChange={(e) => setIdProofType(e.target.value)} className={selectClass}>
-                <option value="">—</option>
-                {ID_PROOF_OPTIONS.map((idOpt) => (
-                  <option key={idOpt} value={idOpt}>{idOpt}</option>
-                ))}
-              </select>
-            </div>
+            <SelectField label="Blood group" value={bloodGroup} onChange={setBloodGroup} options={BLOOD_GROUP_OPTIONS} />
+            <SelectField label="ID proof type" value={idProofType} onChange={setIdProofType} options={ID_PROOF_OPTIONS} />
             <Input className={inputClass} type="text" value={idNumber} onChange={(e) => setIdNumber(e.target.value)} placeholder="ID number" />
             <Input className={inputClass} type="text" value={emergencyContactName} onChange={(e) => setEmergencyContactName(e.target.value)} placeholder="Emergency contact name" />
             <div className="flex items-end">
               <Input className={inputClass} type="tel" value={emergencyContactMobile} onChange={(e) => setEmergencyContactMobile(e.target.value)} placeholder="Emergency contact mobile" />
             </div>
-            <div>
-              <label className="mb-1 block text-[11px] font-medium text-[var(--fy-text)]">Emergency contact relation</label>
-              <select value={emergencyContactRelation} onChange={(e) => setEmergencyContactRelation(e.target.value)} className={selectClass}>
-                <option value="">—</option>
-                {RELATION_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>{opt}</option>
-                ))}
-              </select>
-            </div>
+            <SelectField label="Emergency contact relation" value={emergencyContactRelation} onChange={setEmergencyContactRelation} options={RELATION_OPTIONS} />
             <Input className={inputClass} type="text" value={referredBy} onChange={(e) => setReferredBy(e.target.value)} placeholder="Referred by" />
           </div>
-        </section>
+        </FormSection>
 
-        <section className="mt-7 space-y-4 border-t border-border pt-6">
-          <div className="flex items-center gap-2 text-sm font-bold text-foreground">
-            <ShieldPlus className="h-4 w-4 text-[var(--fy-mark)]" />
-            <span>ABHA (optional)</span>
-          </div>
+        <FormSection title="ABHA (optional)" icon={<ShieldPlus className="h-4 w-4" />}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input className={inputClass} type="text" value={abhaNumber} onChange={(e) => setAbhaNumber(e.target.value)} placeholder="ABHA number" />
             <Input className={inputClass} type="text" value={abhaAddress} onChange={(e) => setAbhaAddress(e.target.value)} placeholder="ABHA address" />
@@ -346,13 +281,9 @@ export function RegisterPatientView({
             />
             <span>Patient agreed to use ABHA to identify them and link their health records.</span>
           </label>
-        </section>
+        </FormSection>
 
-        <section className="mt-7 space-y-3 border-t border-border pt-6">
-          <div className="flex items-center gap-2 text-sm font-bold text-foreground">
-            <ShieldCheck className="h-4 w-4 text-[var(--fy-mark)]" />
-            <span>Consent</span>
-          </div>
+        <FormSection title="Consent" icon={<ShieldCheck className="h-4 w-4" />}>
           <label className="flex cursor-pointer items-center gap-3 text-xs text-muted-foreground">
             <input
               type="checkbox"
@@ -362,7 +293,7 @@ export function RegisterPatientView({
             />
             <span>Patient agreed to the hospital keeping these details for treatment and billing.</span>
           </label>
-        </section>
+        </FormSection>
       </div>
 
       <div className="fixed bottom-0 left-0 right-0 z-20 flex items-center justify-end gap-3 border-t border-border bg-card/95 px-6 py-3 backdrop-blur-xs">

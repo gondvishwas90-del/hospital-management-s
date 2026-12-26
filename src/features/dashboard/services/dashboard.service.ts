@@ -1,5 +1,6 @@
 import { DOCTORS_MASTER } from "@/lib/constants/hms-constants";
 import { COLLECTION_LAST_7_DAYS } from "@/lib/data/hms-seed";
+import { formatMoney } from "@/lib/utils";
 import type { OpdEncounterRecord, PatientRecord } from "@/types/hms.types";
 import type {
   DashboardKpiConfig,
@@ -22,8 +23,15 @@ export function computeDashboardSummary(params: {
   encounters: OpdEncounterRecord[];
   collectionToday: number;
   receiptCountToday: number;
+  currencySymbol?: string;
 }) {
-  const { patients, encounters, collectionToday, receiptCountToday } = params;
+  const {
+    patients,
+    encounters,
+    collectionToday,
+    receiptCountToday,
+    currencySymbol = "₹",
+  } = params;
   const registrationsToday = patients.filter((p) => p.registeredToday).length;
   const activeEncounters = encounters.filter((e) => e.status !== "cancelled");
   const waitingNow = activeEncounters.filter((e) => e.status === "waiting").length;
@@ -31,7 +39,9 @@ export function computeDashboardSummary(params: {
   const kpis = BASE_DASHBOARD_KPIS.map((kpi) => {
     if (kpi.id === "registrations") return { ...kpi, value: String(registrationsToday) };
     if (kpi.id === "opd") return { ...kpi, value: String(activeEncounters.length) };
-    if (kpi.id === "collection") return { ...kpi, value: `₹${collectionToday}` };
+    if (kpi.id === "collection") {
+      return { ...kpi, value: formatMoney(collectionToday, currencySymbol) };
+    }
     return kpi;
   });
 
