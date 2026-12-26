@@ -13,19 +13,30 @@ import {
   type HospitalConfig,
 } from "@/lib/config/hospital-config";
 import { DOCTORS_MASTER } from "@/lib/constants/hms-constants";
-import { INITIAL_PATIENTS } from "@/lib/data/hms-seed";
+import {
+  INITIAL_PATIENTS,
+  INITIAL_WARD_PATIENTS,
+  RX_TEMPLATES_SEED,
+} from "@/lib/data/hms-seed";
 import { DISPLAY_DATE, TODAY_ISO } from "@/lib/date-utils";
 import { formatToken, formatUhid, makeInitials } from "@/lib/utils";
 import type {
   AppointmentRecord,
   AppointmentStatus,
+  ConsultationRecord,
+  DischargeSummaryData,
   EncounterStatus,
+  IpdAdmissionRequest,
+  LabOrderRecord,
   Locale,
   OpdEncounterRecord,
   PatientGender,
   PatientRecord,
   PaymentMode,
+  PrescriptionTemplate,
   ThemeMode,
+  UrgencyLevel,
+  WardPatientRecord,
 } from "@/types/hms.types";
 
 export type { ThemeMode };
@@ -120,6 +131,11 @@ interface HmsContextValue {
   patients: PatientRecord[];
   appointments: AppointmentRecord[];
   encounters: OpdEncounterRecord[];
+  consultations: Record<string, ConsultationRecord>;
+  rxTemplates: PrescriptionTemplate[];
+  labOrders: LabOrderRecord[];
+  admissionRequests: IpdAdmissionRequest[];
+  wardPatients: WardPatientRecord[];
   collectionToday: number;
   receiptCountToday: number;
   registerPatient: (input: NewPatientInput) => PatientRecord;
@@ -128,6 +144,28 @@ interface HmsContextValue {
   updateAppointmentStatus: (id: string, status: AppointmentStatus) => void;
   updateEncounterStatus: (id: string, status: EncounterStatus) => void;
   collectEncounterPayment: (id: string, mode?: PaymentMode) => void;
+  saveConsultationDraft: (draft: ConsultationRecord) => void;
+  completeConsultation: (draft: ConsultationRecord) => void;
+  transferEncounterDoctor: (encounterId: string, toDoctorId: string, reason: string) => void;
+  saveRxTemplate: (template: Omit<PrescriptionTemplate, "id">) => PrescriptionTemplate;
+  orderLabTest: (input: {
+    encounterId?: string;
+    patientId: string;
+    doctorId: string;
+    testId: string;
+    testName: string;
+    urgency: UrgencyLevel;
+  }) => LabOrderRecord | null;
+  cancelLabOrder: (orderId: string) => void;
+  markWardPatientVisited: (wardPatientId: string, doctorId: string, note?: string) => void;
+  sendWardIndent: (input: {
+    wardPatientId: string;
+    medicineName: string;
+    urgency: "Routine" | "Urgent";
+    note?: string;
+    by: string;
+  }) => void;
+  saveDischargeSummary: (wardPatientId: string, summary: Omit<DischargeSummaryData, "savedAt">) => void;
 }
 
 const HmsContext = createContext<HmsContextValue | null>(null);
@@ -151,8 +189,14 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
   const [patients, setPatients] = useState<PatientRecord[]>(INITIAL_PATIENTS);
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([]);
   const [encounters, setEncounters] = useState<OpdEncounterRecord[]>([]);
+  const [consultations, setConsultations] = useState<Record<string, ConsultationRecord>>({});
+  const [rxTemplates, setRxTemplates] = useState<PrescriptionTemplate[]>(RX_TEMPLATES_SEED);
+  const [labOrders, setLabOrders] = useState<LabOrderRecord[]>([]);
+  const [admissionRequests, setAdmissionRequests] = useState<IpdAdmissionRequest[]>([]);
+  const [wardPatients, setWardPatients] = useState<WardPatientRecord[]>(INITIAL_WARD_PATIENTS);
   const [nextUhidSeq, setNextUhidSeq] = useState(88);
   const [nextTokenSeq, setNextTokenSeq] = useState(1);
+  const [nextLabSeq, setNextLabSeq] = useState(26);
 
   const updateConfig = useCallback((partial: Partial<HospitalConfig>) => {
     setConfig((prev) => ({ ...prev, ...partial }));
@@ -237,9 +281,12 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
         minute: "2-digit",
       });
 
+      const visitNumber = `${config.visitPrefix}${String(100 + nextTokenSeq).padStart(5, "0")}`;
+
       const encounter: OpdEncounterRecord = {
         id: `enc_${Date.now()}_${nextTokenSeq}`,
         tokenNumber,
+        visitNumber,
         patientId: patient.id,
         patientName: patient.fullName,
         uhid: patient.uhid,
@@ -275,7 +322,7 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
 
       return encounter;
     },
-    [config.currencyLocale, config.tokenPadLength, config.tokenPrefix, nextTokenSeq, patients]
+    [config.currencyLocale, config.tokenPadLength, config.tokenPrefix, config.visitPrefix, nextTokenSeq, patients]
   );
 
   const bookAppointment = useCallback(
@@ -366,6 +413,263 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
     [encounters]
   );
 
+  const saveConsultationDraft = useCallback(
+    (draft: ConsultationRecord) => {
+      const now = new Date().toLocaleTimeString(config.currencyLocale, {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      setConsultations((prev) => ({
+        ...prev,
+        [draft.encounterId]: { ...draft, savedAt: now },
+      }));
+      if (draft.knownAllergies.trim()) {
+        setPatients((prev) =>
+          prev.map((p) =>
+            p.id === draft.patientId
+              ? { ...p, allergies: draft.knownAllergies.trim() }
+              : p
+          )
+        );
+      }
+    },
+    [config.currencyLocale]
+  );
+
+  const completeConsultation = useCallback(
+    (draft: ConsultationRecord) => {
+      const completedTime = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+      setConsultations((prev) => ({
+        ...prev,
+        [draft.encounterId]: {
+          ...draft,
+          locked: true,
+          completedAt: completedTime,
+        },
+      }));
+      setEncounters((prev) =>
+        prev.map((e) =>
+          e.id === draft.encounterId
+            ? {
+                ...e,
+                status: "completed",
+                completedAtTime: completedTime,
+                consultMinutes: e.consultMinutes ?? 11,
+              }
+            : e
+        )
+      );
+      if (draft.knownAllergies.trim()) {
+        setPatients((prev) =>
+          prev.map((p) =>
+            p.id === draft.patientId
+              ? { ...p, allergies: draft.knownAllergies.trim() }
+              : p
+          )
+        );
+      }
+      if (draft.recommendIpd && draft.admissionReason.trim()) {
+        const patient = patients.find((p) => p.id === draft.patientId);
+        const doctor = DOCTORS_MASTER.find((d) => d.id === draft.doctorId);
+        if (patient && doctor) {
+          setAdmissionRequests((prev) => [
+            {
+              id: `adm_${Date.now()}`,
+              patientId: patient.id,
+              patientName: patient.fullName,
+              uhid: patient.uhid,
+              doctorId: doctor.id,
+              doctorName: doctor.name,
+              reason: draft.admissionReason.trim(),
+              preferredWard: draft.preferredWard,
+              priority: draft.admissionPriority,
+              createdAt: completedTime,
+            },
+            ...prev,
+          ]);
+        }
+      }
+    },
+    [config.currencyLocale, patients]
+  );
+
+  const transferEncounterDoctor = useCallback(
+    (encounterId: string, toDoctorId: string, reason: string) => {
+      const doc = DOCTORS_MASTER.find((d) => d.id === toDoctorId);
+      if (!doc) return;
+      setEncounters((prev) =>
+        prev.map((e) =>
+          e.id === encounterId
+            ? {
+                ...e,
+                doctorId: doc.id,
+                doctorName: doc.name,
+                department: doc.department,
+                status: "waiting",
+                complaint: e.complaint
+                  ? `${e.complaint} (Transferred: ${reason.trim()})`
+                  : `Transferred: ${reason.trim()}`,
+              }
+            : e
+        )
+      );
+      setConsultations((prev) => {
+        const existing = prev[encounterId];
+        if (!existing) return prev;
+        return {
+          ...prev,
+          [encounterId]: {
+            ...existing,
+            doctorId: doc.id,
+            clinicalNotes: existing.clinicalNotes
+              ? `${existing.clinicalNotes}\nTransferred to ${doc.name}: ${reason.trim()}`
+              : `Transferred to ${doc.name}: ${reason.trim()}`,
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const saveRxTemplate = useCallback(
+    (template: Omit<PrescriptionTemplate, "id">): PrescriptionTemplate => {
+      const created: PrescriptionTemplate = {
+        ...template,
+        id: `rxt_${Date.now()}`,
+      };
+      setRxTemplates((prev) => [created, ...prev]);
+      return created;
+    },
+    []
+  );
+
+  const orderLabTest = useCallback(
+    (input: {
+      encounterId?: string;
+      patientId: string;
+      doctorId: string;
+      testId: string;
+      testName: string;
+      urgency: UrgencyLevel;
+    }): LabOrderRecord | null => {
+      const patient = patients.find((p) => p.id === input.patientId);
+      const doctor = DOCTORS_MASTER.find((d) => d.id === input.doctorId);
+      if (!patient || !doctor) return null;
+
+      const orderNumber = `${config.labPrefix}${String(nextLabSeq).padStart(5, "0")}`;
+      setNextLabSeq((n) => n + 1);
+      const record: LabOrderRecord = {
+        id: `lo_${Date.now()}_${nextLabSeq}`,
+        orderNumber,
+        encounterId: input.encounterId,
+        patientId: patient.id,
+        patientName: patient.fullName,
+        uhid: patient.uhid,
+        doctorId: doctor.id,
+        doctorName: doctor.name,
+        testId: input.testId,
+        testName: input.testName,
+        urgency: input.urgency,
+        status: "Ordered",
+        orderedAt: DISPLAY_DATE,
+      };
+      setLabOrders((prev) => [record, ...prev]);
+      return record;
+    },
+    [config.labPrefix, nextLabSeq, patients]
+  );
+
+  const cancelLabOrder = useCallback((orderId: string) => {
+    setLabOrders((prev) => prev.filter((o) => o.id !== orderId));
+  }, []);
+
+  const markWardPatientVisited = useCallback(
+    (wardPatientId: string, doctorId: string, note?: string) => {
+      const doc = DOCTORS_MASTER.find((d) => d.id === doctorId);
+      const doctorName = doc?.name ?? config.adminName;
+      const timestamp = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+
+      setWardPatients((prev) =>
+        prev.map((wp) => {
+          if (wp.id !== wardPatientId) return wp;
+          const entry = {
+            id: `rn_${Date.now()}`,
+            doctorId,
+            doctorName,
+            timestamp,
+            note: note?.trim() || "Routine ward round completed; patient stable.",
+          };
+          return {
+            ...wp,
+            seenToday: true,
+            roundsToday: [entry, ...wp.roundsToday],
+            recentNotes: [entry, ...wp.recentNotes],
+          };
+        })
+      );
+    },
+    [config.adminName, config.currencyLocale]
+  );
+
+  const sendWardIndent = useCallback(
+    (input: {
+      wardPatientId: string;
+      medicineName: string;
+      urgency: "Routine" | "Urgent";
+      note?: string;
+      by: string;
+    }) => {
+      const sentAt = new Date().toLocaleTimeString(config.currencyLocale, {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      setWardPatients((prev) =>
+        prev.map((wp) =>
+          wp.id === input.wardPatientId
+            ? {
+                ...wp,
+                medicinesLast24h: [
+                  {
+                    id: `ind_${Date.now()}`,
+                    medicineName: input.medicineName,
+                    urgency: input.urgency,
+                    note: input.note?.trim() || undefined,
+                    sentAt,
+                    by: input.by,
+                  },
+                  ...wp.medicinesLast24h,
+                ],
+              }
+            : wp
+        )
+      );
+    },
+    [config.currencyLocale]
+  );
+
+  const saveDischargeSummary = useCallback(
+    (wardPatientId: string, summary: Omit<DischargeSummaryData, "savedAt">) => {
+      const savedAt = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+      setWardPatients((prev) =>
+        prev.map((wp) =>
+          wp.id === wardPatientId
+            ? { ...wp, dischargeSummary: { ...summary, savedAt } }
+            : wp
+        )
+      );
+    },
+    [config.currencyLocale]
+  );
+
   const { collectionToday, receiptCountToday } = useMemo(() => {
     const paidList = encounters.filter((e) => e.paid && e.status !== "cancelled");
     return {
@@ -428,6 +732,11 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
         patients,
         appointments,
         encounters,
+        consultations,
+        rxTemplates,
+        labOrders,
+        admissionRequests,
+        wardPatients,
         collectionToday,
         receiptCountToday,
         registerPatient,
@@ -436,6 +745,15 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
         updateAppointmentStatus,
         updateEncounterStatus,
         collectEncounterPayment,
+        saveConsultationDraft,
+        completeConsultation,
+        transferEncounterDoctor,
+        saveRxTemplate,
+        orderLabTest,
+        cancelLabOrder,
+        markWardPatientVisited,
+        sendWardIndent,
+        saveDischargeSummary,
       }}
     >
       {children}

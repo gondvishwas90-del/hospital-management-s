@@ -10,6 +10,9 @@ export interface HospitalConfig {
   uhidPadLength: number;
   tokenPrefix: string;
   tokenPadLength: number;
+  visitPrefix: string;
+  labPrefix: string;
+  ipdPrefix: string;
   currencySymbol: string;
   currencyLocale: string;
   opdStartHour: number;
@@ -34,6 +37,9 @@ export const DEFAULT_HOSPITAL_CONFIG: HospitalConfig = {
   uhidPadLength: 6,
   tokenPrefix: "T-",
   tokenPadLength: 3,
+  visitPrefix: "OPD2026-",
+  labPrefix: "LAB2026-",
+  ipdPrefix: "IPD2026-",
   currencySymbol: "₹",
   currencyLocale: "en-IN",
   opdStartHour: 9,

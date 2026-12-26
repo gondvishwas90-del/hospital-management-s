@@ -1,5 +1,10 @@
 # HMS Changelog
 
+## 2026-12-26 — Doctor Module Implementation (`My Queue`, Consultation Workspace, `Ward Rounds`)
+- Extended `HospitalConfig`, `src/types/hms.types.ts`, `src/lib/data/hms-seed.ts`, and `HmsContext` with full Doctor consultation records, 14 Prescription Templates, Lab Orders (`LAB2026-xxxxx`), Medicines & Diagnoses catalogs, IPD Admission Requests, and 4 seeded IPD Ward Patients.
+- Added `src/features/doctor/` (`types`, `services`, `hooks`, `utils`) and `src/app/dashboard/doctor/` route UI (`DoctorModule`, `MyQueueTab`, `ConsultationWorkspace`, `ConsultationModals`, `WardRoundsTab`, `WardChartView`) reusing `PageHeader`, `MetricStrip`, `AppTable`, `AppDrawer`, `AppFormModal`, `StatusBadge`, `PriorityBadge`, `FormSection`, `SelectField`, and `SegmentedTabs`.
+- Wired bidirectional live sync across Reception OPD visits/check-ins, Doctor consultations/completions/transfers, and Dashboard KPI/queue summaries.
+
 ## 2026-12-26 — 100% Configurable Architecture & Canonical Shared Primitives
 - Created `src/lib/config/hospital-config.ts` (`HospitalConfig`, `DEFAULT_HOSPITAL_CONFIG`) and wired `config` + `updateConfig` into `HmsContext` (`useHms`, `useDashboardSummary`, `useReception`), replacing hardcoded hospital name, admin identity/email, currency symbol (`formatMoney`), UHID/token prefixes (`formatUhid`, `formatToken`), OPD schedule hours/slot intervals, and default theme/accent/locale across Login, Shell, Modals, Dashboard, and Reception.
 - Created canonical reusable UI primitives: `MetricStrip` (`src/components/metrics/metric-strip.tsx`), `FilterToolbar` (`src/components/shared/filter-toolbar.tsx`), `AppTable` (`src/components/data-table/app-table.tsx`), `AppDrawer` (`src/components/shared/app-drawer.tsx`), `AuditHistoryDrawer` (`src/components/shared/audit-history-drawer.tsx`), `PriorityBadge` (`src/components/shared/priority-badge.tsx`), `BulkEditToolbar` (`src/components/shared/bulk-edit-standard.tsx`), and `FormSection`/`SelectField` (`src/components/forms/form-fields.tsx`).

@@ -129,6 +129,7 @@ export type PaymentMode = "Cash" | "UPI" | "Card";
 export interface OpdEncounterRecord {
   id: string;
   tokenNumber: string;
+  visitNumber: string;
   patientId: string;
   patientName: string;
   uhid: string;
@@ -144,6 +145,208 @@ export interface OpdEncounterRecord {
   status: EncounterStatus;
   source: "walk-in" | "appointment";
   createdAtTime: string;
+  completedAtTime?: string;
+  consultMinutes?: number;
+}
+
+export type PrescriptionRoute =
+  | "Oral"
+  | "Topical"
+  | "IV/IM"
+  | "IV"
+  | "IM"
+  | "Inhalation"
+  | "Eye drops"
+  | "Ear drops"
+  | "Nasal";
+
+export type UrgencyLevel = "Routine" | "Urgent" | "STAT";
+export type AdmissionPriority = "Routine" | "Urgent" | "Emergency";
+export type DictationLanguage = "en" | "mr" | "hi";
+
+export interface ConsultationVitals {
+  bp: string;
+  pulse: string;
+  temp: string;
+  spo2: string;
+  respRate: string;
+  weight: string;
+  height: string;
+}
+
+export interface PrescriptionItem {
+  id: string;
+  medicineId: string;
+  name: string;
+  composition: string;
+  dose: string;
+  frequency: string;
+  route: PrescriptionRoute;
+  days: number;
+  instructions: string;
+  lowStock?: boolean;
+}
+
+export interface PrescriptionTemplate {
+  id: string;
+  name: string;
+  scope: "Shared" | "Personal";
+  keywords: string[];
+  items: Omit<PrescriptionItem, "id" | "lowStock">[];
+}
+
+export interface MedicineMasterItem {
+  id: string;
+  name: string;
+  generic: string;
+  strength: string;
+  form: string;
+  defaultDose: string;
+  defaultFrequency: string;
+  defaultRoute: PrescriptionRoute;
+  defaultInstructions: string;
+  stock: number;
+  reorderLevel: number;
+}
+
+export interface LabTestMasterItem {
+  id: string;
+  name: string;
+  category: string;
+  sampleType: string;
+  price: number;
+}
+
+export interface LabOrderRecord {
+  id: string;
+  orderNumber: string;
+  encounterId?: string;
+  patientId: string;
+  patientName: string;
+  uhid: string;
+  doctorId: string;
+  doctorName: string;
+  testId: string;
+  testName: string;
+  urgency: UrgencyLevel;
+  status: "Ordered" | "Sample Received" | "Verified";
+  orderedAt: string;
+}
+
+export interface IpdAdmissionRequest {
+  id: string;
+  patientId: string;
+  patientName: string;
+  uhid: string;
+  doctorId: string;
+  doctorName: string;
+  reason: string;
+  preferredWard: string;
+  priority: AdmissionPriority;
+  createdAt: string;
+}
+
+export interface ConsultationRecord {
+  encounterId: string;
+  patientId: string;
+  doctorId: string;
+  vitals: ConsultationVitals;
+  chiefComplaint: string;
+  clinicalExamination: string;
+  clinicalNotes: string;
+  knownAllergies: string;
+  diagnoses: string[];
+  prescription: PrescriptionItem[];
+  scannedImages: string[];
+  investigationsMode: "none" | "order";
+  investigationUrgency: UrgencyLevel;
+  followUpLabel?: string;
+  followUpDate?: string;
+  advice: string;
+  recommendIpd: boolean;
+  admissionReason: string;
+  preferredWard: string;
+  admissionPriority: AdmissionPriority;
+  locked: boolean;
+  savedAt?: string;
+  completedAt?: string;
+}
+
+export interface ClinicalNoteTemplate {
+  id: string;
+  label: string;
+  department: string;
+  chiefComplaint: string;
+  examination: string;
+}
+
+export interface WardVitalReading {
+  id: string;
+  time: string;
+  bp: string;
+  pulse: string;
+  temp: string;
+  spo2: string;
+  rr: string;
+  io: string;
+  by: string;
+  alertText?: string;
+}
+
+export interface WardRoundNote {
+  id: string;
+  doctorId: string;
+  doctorName: string;
+  timestamp: string;
+  note: string;
+}
+
+export interface WardIndentRecord {
+  id: string;
+  medicineName: string;
+  urgency: "Routine" | "Urgent";
+  note?: string;
+  sentAt: string;
+  by: string;
+}
+
+export interface DischargeSummaryData {
+  finalDiagnosis: string;
+  courseInHospital: string;
+  procedures: string;
+  conditionAtDischarge: string;
+  medicationsOnDischarge: string;
+  advice: string;
+  followUp: string;
+  savedAt: string;
+}
+
+export interface WardPatientRecord {
+  id: string;
+  ipdNumber: string;
+  bed: string;
+  ward: string;
+  patientId: string;
+  patientName: string;
+  uhid: string;
+  ageYears: number;
+  gender: PatientGender;
+  mobile: string;
+  doctorId: string;
+  doctorName: string;
+  department: string;
+  dayNumber: number;
+  admissionReason: string;
+  assignedNurse?: string;
+  seenToday: boolean;
+  newReportsCount: number;
+  vitalsDue: boolean;
+  vitalsTrend: WardVitalReading[];
+  roundsToday: WardRoundNote[];
+  recentNotes: WardRoundNote[];
+  investigations: string[];
+  medicinesLast24h: WardIndentRecord[];
+  dischargeSummary?: DischargeSummaryData;
 }
 
 export interface ActivityEvent {
