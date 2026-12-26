@@ -1,0 +1,34 @@
+import fs from "node:fs";
+import path from "node:path";
+
+const requiredDirs = [
+  ".agents",
+  ".agents/rules",
+  "docs/architecture",
+  "docs/frontend",
+  "docs/shared",
+  "docs/tasks",
+  "e2e",
+  "public",
+  "scripts",
+  "src/app/dashboard",
+  "src/features/dashboard",
+  "src/features/reception",
+  "src/components/ui",
+  "src/components/shared",
+  "src/contexts",
+  "src/hooks",
+  "src/lib/api",
+  "src/types",
+];
+
+const missing = requiredDirs.filter(
+  (dir) => !fs.existsSync(path.join(process.cwd(), dir))
+);
+
+if (missing.length > 0) {
+  console.error("Missing required directories:", missing);
+  process.exit(1);
+}
+
+console.log("HMS directory structure verified successfully.");
