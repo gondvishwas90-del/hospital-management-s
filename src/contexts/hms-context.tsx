@@ -14,17 +14,29 @@ import {
 } from "@/lib/config/hospital-config";
 import { DOCTORS_MASTER } from "@/lib/constants/hms-constants";
 import {
+  INITIAL_ACCOUNTS_LEDGER,
+  INITIAL_BILLS_SEED,
+  INITIAL_EXPENSES_SEED,
   INITIAL_NURSES,
   INITIAL_PATIENTS,
+  INITIAL_RECEIPTS_SEED,
+  INITIAL_VOUCHERS_SEED,
   INITIAL_WARD_PATIENTS,
   IPD_WARD_DEFINITIONS,
   RX_TEMPLATES_SEED,
+  SUPPLIER_PAYABLES_SEED,
 } from "@/lib/data/hms-seed";
 import { DISPLAY_DATE, TODAY_ISO } from "@/lib/date-utils";
 import { formatToken, formatUhid, makeInitials } from "@/lib/utils";
 import type {
+  AccountExpenseRecord,
+  AccountReceiptRecord,
+  AccountsLedgerAccount,
+  AccountVoucherRecord,
   AppointmentRecord,
   AppointmentStatus,
+  BillLineItem,
+  BillingPaymentMode,
   ConsultationRecord,
   DischargeSummaryData,
   EncounterStatus,
@@ -35,11 +47,13 @@ import type {
   NurseRecord,
   NurseShiftType,
   OpdEncounterRecord,
+  PatientBillRecord,
   PatientGender,
   PatientRecord,
   PaymentMode,
   PrescriptionRoute,
   PrescriptionTemplate,
+  SupplierPayableRecord,
   ThemeMode,
   UrgencyLevel,
   WardPatientRecord,
@@ -232,6 +246,83 @@ interface HmsContextValue {
   copyPreviousWeekRoster: () => void;
   assignNurseToPatient: (wardPatientId: string, nurseName?: string) => void;
   autoAssignNurses: (dayKey: string, shift: "Day" | "Night") => number;
+  bills: PatientBillRecord[];
+  receipts: AccountReceiptRecord[];
+  suppliers: SupplierPayableRecord[];
+  expenses: AccountExpenseRecord[];
+  vouchers: AccountVoucherRecord[];
+  cashInHand: number;
+  bankBalance: number;
+  saveBillOrDraft: (input: {
+    draftId?: string;
+    patientId: string;
+    encounterId?: string;
+    encounterLabel?: string;
+    items: BillLineItem[];
+    subTotal: number;
+    discountValue: number;
+    discountUnit: "flat" | "percent";
+    discountAmount: number;
+    netPayable: number;
+    amountReceived: number;
+    paymentMode: BillingPaymentMode;
+    isDraft?: boolean;
+  }) => PatientBillRecord | null;
+  recordPatientReceipt: (input: {
+    patientId: string;
+    amount: number;
+    mode: BillingPaymentMode;
+    forCategory?: string;
+    narration?: string;
+  }) => AccountReceiptRecord | null;
+  recordOtherReceipt: (input: {
+    sourceType: "income" | "refund";
+    ledgerName: string;
+    receivedInto: AccountsLedgerAccount;
+    amount: number;
+    date: string;
+    reference?: string;
+    narration?: string;
+  }) => AccountReceiptRecord;
+  recordSupplierPayment: (input: {
+    supplierId: string;
+    paidFrom: AccountsLedgerAccount;
+    amount: number;
+    date: string;
+    reference?: string;
+    narration?: string;
+  }) => void;
+  recordOtherPayment: (input: {
+    ledgerName: string;
+    paidFrom: AccountsLedgerAccount;
+    amount: number;
+    date: string;
+    reference?: string;
+    narration?: string;
+  }) => void;
+  recordExpense: (input: {
+    category: string;
+    expenseName: string;
+    paidFrom: AccountsLedgerAccount;
+    paidTo?: string;
+    amount: number;
+    date: string;
+    reference?: string;
+    narration?: string;
+  }) => AccountExpenseRecord;
+  recordContraEntry: (input: {
+    fromAccount: AccountsLedgerAccount;
+    toAccount: AccountsLedgerAccount;
+    amount: number;
+    date: string;
+    reference?: string;
+    narration?: string;
+  }) => void;
+  recordJournalEntry: (input: {
+    date: string;
+    lines: Array<{ ledger: string; debit: number; credit: number }>;
+    narration: string;
+  }) => void;
 }
 
 const HmsContext = createContext<HmsContextValue | null>(null);
@@ -263,11 +354,21 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
   const [nurses, setNurses] = useState<NurseRecord[]>(INITIAL_NURSES);
   const [ipdCollectionToday, setIpdCollectionToday] = useState(0);
   const [ipdReceiptsToday, setIpdReceiptsToday] = useState(0);
+  const [bills, setBills] = useState<PatientBillRecord[]>(INITIAL_BILLS_SEED);
+  const [receipts, setReceipts] = useState<AccountReceiptRecord[]>(INITIAL_RECEIPTS_SEED);
+  const [suppliers, setSuppliers] = useState<SupplierPayableRecord[]>(SUPPLIER_PAYABLES_SEED);
+  const [expenses, setExpenses] = useState<AccountExpenseRecord[]>(INITIAL_EXPENSES_SEED);
+  const [vouchers, setVouchers] = useState<AccountVoucherRecord[]>(INITIAL_VOUCHERS_SEED);
+  const [cashInHand, setCashInHand] = useState(INITIAL_ACCOUNTS_LEDGER.cashInHand);
+  const [bankBalance, setBankBalance] = useState(INITIAL_ACCOUNTS_LEDGER.bankBalance);
   const [nextUhidSeq, setNextUhidSeq] = useState(88);
   const [nextTokenSeq, setNextTokenSeq] = useState(1);
   const [nextLabSeq, setNextLabSeq] = useState(26);
   const [nextIpdSeq, setNextIpdSeq] = useState(16);
   const [nextIndentSeq, setNextIndentSeq] = useState(4);
+  const [nextBillSeq, setNextBillSeq] = useState(85);
+  const [nextReceiptSeq, setNextReceiptSeq] = useState(130);
+  const [nextExpenseSeq, setNextExpenseSeq] = useState(1);
 
   const updateConfig = useCallback((partial: Partial<HospitalConfig>) => {
     setConfig((prev) => ({ ...prev, ...partial }));
@@ -1177,13 +1278,381 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
     [nurses]
   );
 
+  const saveBillOrDraft = useCallback(
+    (input: {
+      draftId?: string;
+      patientId: string;
+      encounterId?: string;
+      encounterLabel?: string;
+      items: BillLineItem[];
+      subTotal: number;
+      discountValue: number;
+      discountUnit: "flat" | "percent";
+      discountAmount: number;
+      netPayable: number;
+      amountReceived: number;
+      paymentMode: BillingPaymentMode;
+      isDraft?: boolean;
+    }): PatientBillRecord | null => {
+      const patient = patients.find((p) => p.id === input.patientId);
+      if (!patient || input.items.length === 0) return null;
+
+      const timeStr = new Date().toLocaleTimeString(config.currencyLocale, {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      const isDraft = Boolean(input.isDraft);
+      const billNumber = isDraft
+        ? `DRAFT-${nextBillSeq}`
+        : `${config.billPrefix}${String(nextBillSeq).padStart(5, "0")}`;
+      setNextBillSeq((n) => n + 1);
+
+      const paid = Math.max(0, Math.min(input.amountReceived, input.netPayable));
+      const due = Math.max(0, input.netPayable - paid);
+      const status: PatientBillRecord["status"] = isDraft
+        ? "Draft"
+        : due === 0
+        ? "Paid"
+        : paid > 0
+        ? "Partial"
+        : "Due";
+
+      const bill: PatientBillRecord = {
+        id: input.draftId ?? `bl_${Date.now()}_${nextBillSeq}`,
+        billNumber,
+        date: TODAY_ISO,
+        time: timeStr,
+        patientId: patient.id,
+        patientName: patient.fullName,
+        uhid: patient.uhid,
+        mobile: patient.mobile,
+        encounterId: input.encounterId,
+        encounterLabel: input.encounterLabel,
+        items: input.items,
+        subTotal: input.subTotal,
+        discountValue: input.discountValue,
+        discountUnit: input.discountUnit,
+        discountAmount: input.discountAmount,
+        netPayable: input.netPayable,
+        amountReceived: isDraft ? 0 : paid,
+        paymentMode: input.paymentMode,
+        status,
+      };
+
+      setBills((prev) => [
+        bill,
+        ...prev.filter((b) => (input.draftId ? b.id !== input.draftId : true)),
+      ]);
+
+      if (!isDraft) {
+        if (due > 0) {
+          setPatients((prev) =>
+            prev.map((p) =>
+              p.id === patient.id ? { ...p, balanceDue: p.balanceDue + due } : p
+            )
+          );
+        }
+        if (paid > 0) {
+          const rcNo = `${config.receiptPrefix}${String(nextReceiptSeq).padStart(6, "0")}`;
+          setNextReceiptSeq((n) => n + 1);
+          const into: AccountsLedgerAccount =
+            input.paymentMode === "Cash" ? "Cash in hand" : "Bank & digital receipts";
+          if (into === "Cash in hand") setCashInHand((c) => c + paid);
+          else setBankBalance((b) => b + paid);
+          setReceipts((prev) => [
+            {
+              id: `rc_${Date.now()}`,
+              receiptNumber: rcNo,
+              date: TODAY_ISO,
+              kind: "patient",
+              sourceLabel: patient.fullName,
+              patientId: patient.id,
+              uhid: patient.uhid,
+              forCategory: input.items[0]?.category ?? "Other",
+              mode: input.paymentMode,
+              receivedInto: into,
+              amount: paid,
+              narration: `Against ${billNumber}`,
+            },
+            ...prev,
+          ]);
+        }
+      }
+      return bill;
+    },
+    [config.billPrefix, config.currencyLocale, config.receiptPrefix, nextBillSeq, nextReceiptSeq, patients]
+  );
+
+  const recordPatientReceipt = useCallback(
+    (input: {
+      patientId: string;
+      amount: number;
+      mode: BillingPaymentMode;
+      forCategory?: string;
+      narration?: string;
+    }): AccountReceiptRecord | null => {
+      const patient = patients.find((p) => p.id === input.patientId);
+      if (!patient || input.amount <= 0) return null;
+      const rcNo = `${config.receiptPrefix}${String(nextReceiptSeq).padStart(6, "0")}`;
+      setNextReceiptSeq((n) => n + 1);
+      const into: AccountsLedgerAccount =
+        input.mode === "Cash" ? "Cash in hand" : "Bank & digital receipts";
+      if (into === "Cash in hand") setCashInHand((c) => c + input.amount);
+      else setBankBalance((b) => b + input.amount);
+
+      const rec: AccountReceiptRecord = {
+        id: `rc_${Date.now()}`,
+        receiptNumber: rcNo,
+        date: TODAY_ISO,
+        kind: "patient",
+        sourceLabel: patient.fullName,
+        patientId: patient.id,
+        uhid: patient.uhid,
+        forCategory: input.forCategory ?? "Dues settlement",
+        mode: input.mode,
+        receivedInto: into,
+        amount: input.amount,
+        narration: input.narration,
+      };
+      setReceipts((prev) => [rec, ...prev]);
+
+      // Settle unpaid bills oldest first & reduce balanceDue
+      let remaining = input.amount;
+      setBills((prev) =>
+        prev.map((b) => {
+          if (b.patientId !== patient.id || b.status === "Draft" || b.status === "Paid" || remaining <= 0) {
+            return b;
+          }
+          const owed = Math.max(0, b.netPayable - b.amountReceived);
+          const settle = Math.min(owed, remaining);
+          remaining -= settle;
+          const nextRec = b.amountReceived + settle;
+          return {
+            ...b,
+            amountReceived: nextRec,
+            status: nextRec >= b.netPayable ? "Paid" : "Partial",
+          };
+        })
+      );
+      setPatients((prev) =>
+        prev.map((p) =>
+          p.id === patient.id
+            ? { ...p, balanceDue: Math.max(0, p.balanceDue - input.amount) }
+            : p
+        )
+      );
+      return rec;
+    },
+    [config.receiptPrefix, nextReceiptSeq, patients]
+  );
+
+  const recordOtherReceipt = useCallback(
+    (input: {
+      sourceType: "income" | "refund";
+      ledgerName: string;
+      receivedInto: AccountsLedgerAccount;
+      amount: number;
+      date: string;
+      reference?: string;
+      narration?: string;
+    }): AccountReceiptRecord => {
+      const rcNo = `${config.receiptPrefix}${String(nextReceiptSeq).padStart(6, "0")}`;
+      setNextReceiptSeq((n) => n + 1);
+      if (input.receivedInto === "Cash in hand") setCashInHand((c) => c + input.amount);
+      else setBankBalance((b) => b + input.amount);
+
+      const rec: AccountReceiptRecord = {
+        id: `rc_${Date.now()}`,
+        receiptNumber: rcNo,
+        date: input.date,
+        kind: "other",
+        sourceLabel: input.ledgerName.trim() || (input.sourceType === "refund" ? "Supplier refund" : "Other income"),
+        forCategory: input.sourceType === "refund" ? "Supplier refund" : "Other income",
+        mode: input.receivedInto === "Cash in hand" ? "Cash" : "UPI",
+        receivedInto: input.receivedInto,
+        amount: input.amount,
+        reference: input.reference,
+        narration: input.narration,
+      };
+      setReceipts((prev) => [rec, ...prev]);
+      return rec;
+    },
+    [config.receiptPrefix, nextReceiptSeq]
+  );
+
+  const recordSupplierPayment = useCallback(
+    (input: {
+      supplierId: string;
+      paidFrom: AccountsLedgerAccount;
+      amount: number;
+      date: string;
+      reference?: string;
+      narration?: string;
+    }) => {
+      const sup = suppliers.find((s) => s.id === input.supplierId);
+      if (!sup || input.amount <= 0) return;
+      if (input.paidFrom === "Cash in hand") setCashInHand((c) => Math.max(0, c - input.amount));
+      else setBankBalance((b) => Math.max(0, b - input.amount));
+
+      setSuppliers((prev) =>
+        prev.map((s) =>
+          s.id === sup.id
+            ? { ...s, payableAmount: Math.max(0, s.payableAmount - input.amount) }
+            : s
+        )
+      );
+      setVouchers((prev) => [
+        {
+          id: `vch_${Date.now()}`,
+          voucherNumber: `PAY2026-${String(prev.length + 1).padStart(5, "0")}`,
+          type: "Payment",
+          date: input.date,
+          summary: `Paid to ${sup.name}`,
+          fromAccount: input.paidFrom,
+          amount: input.amount,
+          reference: input.reference,
+          narration: input.narration,
+        },
+        ...prev,
+      ]);
+    },
+    [suppliers]
+  );
+
+  const recordOtherPayment = useCallback(
+    (input: {
+      ledgerName: string;
+      paidFrom: AccountsLedgerAccount;
+      amount: number;
+      date: string;
+      reference?: string;
+      narration?: string;
+    }) => {
+      if (input.amount <= 0) return;
+      if (input.paidFrom === "Cash in hand") setCashInHand((c) => Math.max(0, c - input.amount));
+      else setBankBalance((b) => Math.max(0, b - input.amount));
+      setVouchers((prev) => [
+        {
+          id: `vch_${Date.now()}`,
+          voucherNumber: `PAY2026-${String(prev.length + 1).padStart(5, "0")}`,
+          type: "Payment",
+          date: input.date,
+          summary: input.ledgerName.trim(),
+          fromAccount: input.paidFrom,
+          amount: input.amount,
+          reference: input.reference,
+          narration: input.narration,
+        },
+        ...prev,
+      ]);
+    },
+    []
+  );
+
+  const recordExpense = useCallback(
+    (input: {
+      category: string;
+      expenseName: string;
+      paidFrom: AccountsLedgerAccount;
+      paidTo?: string;
+      amount: number;
+      date: string;
+      reference?: string;
+      narration?: string;
+    }): AccountExpenseRecord => {
+      const voucherNumber = `${config.expensePrefix}${String(nextExpenseSeq).padStart(5, "0")}`;
+      setNextExpenseSeq((n) => n + 1);
+      if (input.paidFrom === "Cash in hand") setCashInHand((c) => Math.max(0, c - input.amount));
+      else setBankBalance((b) => Math.max(0, b - input.amount));
+
+      const rec: AccountExpenseRecord = {
+        id: `exp_${Date.now()}`,
+        voucherNumber,
+        date: input.date,
+        category: input.category,
+        expenseName: input.expenseName.trim(),
+        paidTo: input.paidTo?.trim() || undefined,
+        paidFrom: input.paidFrom,
+        amount: input.amount,
+        reference: input.reference,
+        narration: input.narration,
+      };
+      setExpenses((prev) => [rec, ...prev]);
+      return rec;
+    },
+    [config.expensePrefix, nextExpenseSeq]
+  );
+
+  const recordContraEntry = useCallback(
+    (input: {
+      fromAccount: AccountsLedgerAccount;
+      toAccount: AccountsLedgerAccount;
+      amount: number;
+      date: string;
+      reference?: string;
+      narration?: string;
+    }) => {
+      if (input.amount <= 0 || input.fromAccount === input.toAccount) return;
+      if (input.fromAccount === "Cash in hand") {
+        setCashInHand((c) => c - input.amount);
+        setBankBalance((b) => b + input.amount);
+      } else {
+        setBankBalance((b) => b - input.amount);
+        setCashInHand((c) => c + input.amount);
+      }
+      setVouchers((prev) => [
+        {
+          id: `cnt_${Date.now()}`,
+          voucherNumber: `CNT2026-${String(prev.length + 1).padStart(5, "0")}`,
+          type: "Contra",
+          date: input.date,
+          summary: `${input.fromAccount} → ${input.toAccount}`,
+          fromAccount: input.fromAccount,
+          toAccount: input.toAccount,
+          amount: input.amount,
+          reference: input.reference,
+          narration: input.narration,
+        },
+        ...prev,
+      ]);
+    },
+    []
+  );
+
+  const recordJournalEntry = useCallback(
+    (input: {
+      date: string;
+      lines: Array<{ ledger: string; debit: number; credit: number }>;
+      narration: string;
+    }) => {
+      const totalDr = input.lines.reduce((s, l) => s + l.debit, 0);
+      setVouchers((prev) => [
+        {
+          id: `jrn_${Date.now()}`,
+          voucherNumber: `JRN2026-${String(prev.length + 1).padStart(5, "0")}`,
+          type: "Journal",
+          date: input.date,
+          summary: input.lines.map((l) => l.ledger).filter(Boolean).join(" / "),
+          amount: totalDr,
+          narration: input.narration,
+        },
+        ...prev,
+      ]);
+    },
+    []
+  );
+
   const { collectionToday, receiptCountToday } = useMemo(() => {
     const paidList = encounters.filter((e) => e.paid && e.status !== "cancelled");
+    const todayPatientReceipts = receipts.filter(
+      (r) => r.date === TODAY_ISO && r.kind === "patient"
+    );
+    const receiptsSum = todayPatientReceipts.reduce((s, r) => s + r.amount, 0);
     return {
-      collectionToday: paidList.reduce((sum, e) => sum + e.fee, 0) + ipdCollectionToday,
-      receiptCountToday: paidList.length + ipdReceiptsToday,
+      collectionToday: paidList.reduce((sum, e) => sum + e.fee, 0) + ipdCollectionToday + receiptsSum,
+      receiptCountToday: paidList.length + ipdReceiptsToday + todayPatientReceipts.length,
     };
-  }, [encounters, ipdCollectionToday, ipdReceiptsToday]);
+  }, [encounters, ipdCollectionToday, ipdReceiptsToday, receipts]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -1276,6 +1745,21 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
         copyPreviousWeekRoster,
         assignNurseToPatient,
         autoAssignNurses,
+        bills,
+        receipts,
+        suppliers,
+        expenses,
+        vouchers,
+        cashInHand,
+        bankBalance,
+        saveBillOrDraft,
+        recordPatientReceipt,
+        recordOtherReceipt,
+        recordSupplierPayment,
+        recordOtherPayment,
+        recordExpense,
+        recordContraEntry,
+        recordJournalEntry,
       }}
     >
       {children}

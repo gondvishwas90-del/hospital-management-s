@@ -12,6 +12,7 @@ const requiredDirs = [
   "public",
   "scripts",
   "src/app/dashboard",
+  "src/features/billing",
   "src/features/dashboard",
   "src/features/doctor",
   "src/features/ipd",

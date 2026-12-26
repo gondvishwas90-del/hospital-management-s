@@ -1,13 +1,19 @@
 import type {
+  AccountExpenseRecord,
+  AccountReceiptRecord,
+  AccountVoucherRecord,
   ActivityEvent,
+  BillingServiceItem,
   ClinicalNoteTemplate,
   IpdWardDefinition,
   LabTestMasterItem,
   LowStockMedicine,
   MedicineMasterItem,
   NurseRecord,
+  PatientBillRecord,
   PatientRecord,
   PrescriptionTemplate,
+  SupplierPayableRecord,
   WardPatientRecord,
 } from "@/types/hms.types";
 
@@ -455,3 +461,107 @@ export const INITIAL_WARD_PATIENTS: WardPatientRecord[] = [
     medicinesLast24h: [],
   },
 ];
+
+export const BILLING_SERVICES_MASTER: BillingServiceItem[] = [
+  { id: "srv1", name: "OPD Consultation Fee", category: "OPD", defaultRate: 500, gstPercent: 0 },
+  { id: "srv2", name: "Specialist Consultation", category: "Consultation", defaultRate: 600, gstPercent: 0 },
+  { id: "srv3", name: "ENT Consultation Fee", category: "OPD", defaultRate: 450, gstPercent: 0 },
+  { id: "srv4", name: "Complete Blood Count (CBC)", category: "Lab", defaultRate: 350, gstPercent: 0 },
+  { id: "srv5", name: "Dengue NS1 Antigen", category: "Lab", defaultRate: 650, gstPercent: 0 },
+  { id: "srv6", name: "Chest X-Ray PA", category: "Lab", defaultRate: 500, gstPercent: 0 },
+  { id: "srv7", name: "ECG (12 Lead)", category: "Procedure", defaultRate: 300, gstPercent: 0 },
+  { id: "srv8", name: "Nebulization", category: "Procedure", defaultRate: 200, gstPercent: 5 },
+  { id: "srv9", name: "IV Fluid Administration", category: "Procedure", defaultRate: 450, gstPercent: 5 },
+  { id: "srv10", name: "Dressing / Suturing", category: "Procedure", defaultRate: 400, gstPercent: 5 },
+  { id: "srv11", name: "Pharmacy Bill Settlement", category: "Pharmacy", defaultRate: 350, gstPercent: 12 },
+];
+
+export const SUPPLIER_PAYABLES_SEED: SupplierPayableRecord[] = [
+  { id: "sup1", name: "MedPlus Pharma Distributors", category: "Supplier", payableAmount: 384500 },
+  { id: "sup2", name: "Apollo Surgical & Consumables", category: "Supplier", payableAmount: 142000 },
+  { id: "sup3", name: "Apex Diagnostic Reagents", category: "Supplier", payableAmount: 68500 },
+];
+
+export const EXPENSE_QUICK_CATEGORIES: string[] = [
+  "Salaries & wages",
+  "Rent",
+  "Doctor visiting fees",
+  "Electricity & utilities",
+  "Equipment AMC",
+  "Generator diesel",
+];
+
+export const INITIAL_ACCOUNTS_LEDGER = {
+  cashInHand: 101450,
+  bankBalance: 1051156.92,
+  advancesHeld: 500,
+  stockValueAtCost: 5357644,
+  gstCredit: 632756.7,
+  incomeThisMonthBase: 4491.86,
+  refundsToApprove: 0,
+};
+
+export const INITIAL_BILLS_SEED: PatientBillRecord[] = [
+  {
+    id: "bl_seed1",
+    billNumber: "BL2026-00084",
+    date: "2026-11-01",
+    time: "11:20 AM",
+    patientId: "p7",
+    patientName: "demo",
+    uhid: "HMS000084",
+    mobile: "9999999999",
+    items: [
+      { id: "bli1", serviceId: "srv3", serviceName: "ENT Consultation Fee", category: "OPD", qty: 1, rate: 450, discount: 0, gstPercent: 0 },
+    ],
+    subTotal: 450,
+    discountValue: 0,
+    discountUnit: "flat",
+    discountAmount: 0,
+    netPayable: 450,
+    amountReceived: 0,
+    paymentMode: "Cash",
+    status: "Due",
+  },
+  {
+    id: "bl_seed2",
+    billNumber: "BL2026-00082",
+    date: "2026-12-18",
+    time: "04:10 PM",
+    patientId: "p5",
+    patientName: "Ramesh Shinde",
+    uhid: "HMS000082",
+    mobile: "9822114455",
+    items: [
+      { id: "bli2", serviceId: "srv4", serviceName: "Complete Blood Count (CBC)", category: "Lab", qty: 1, rate: 350, discount: 0, gstPercent: 0 },
+    ],
+    subTotal: 350,
+    discountValue: 0,
+    discountUnit: "flat",
+    discountAmount: 0,
+    netPayable: 350,
+    amountReceived: 0,
+    paymentMode: "Cash",
+    status: "Due",
+  },
+];
+
+export const INITIAL_RECEIPTS_SEED: AccountReceiptRecord[] = [
+  {
+    id: "rc_seed1",
+    receiptNumber: "RC2026-000128",
+    date: "2026-12-22",
+    kind: "patient",
+    sourceLabel: "Vijay Pawar",
+    patientId: "p3",
+    uhid: "HMS000080",
+    forCategory: "Consultation",
+    mode: "Cash",
+    receivedInto: "Cash in hand",
+    amount: 600,
+    narration: "OPD Consultation receipt",
+  },
+];
+
+export const INITIAL_EXPENSES_SEED: AccountExpenseRecord[] = [];
+export const INITIAL_VOUCHERS_SEED: AccountVoucherRecord[] = [];

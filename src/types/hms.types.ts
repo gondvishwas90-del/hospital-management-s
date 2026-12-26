@@ -465,6 +465,99 @@ export interface SetupChecklistItem {
   completed: boolean;
 }
 
+export type BillingPaymentMode = "Cash" | "Card" | "UPI" | "Cheque";
+export type AccountsLedgerAccount = "Cash in hand" | "Bank & digital receipts";
+
+export interface BillingServiceItem {
+  id: string;
+  name: string;
+  category: "OPD" | "Consultation" | "Lab" | "Pharmacy" | "Procedure" | "Other";
+  defaultRate: number;
+  gstPercent: number;
+}
+
+export interface BillLineItem {
+  id: string;
+  serviceId: string;
+  serviceName: string;
+  category: BillingServiceItem["category"];
+  qty: number;
+  rate: number;
+  discount: number;
+  gstPercent: number;
+}
+
+export interface PatientBillRecord {
+  id: string;
+  billNumber: string;
+  date: string;
+  time: string;
+  patientId: string;
+  patientName: string;
+  uhid: string;
+  mobile: string;
+  encounterId?: string;
+  encounterLabel?: string;
+  items: BillLineItem[];
+  subTotal: number;
+  discountValue: number;
+  discountUnit: "flat" | "percent";
+  discountAmount: number;
+  netPayable: number;
+  amountReceived: number;
+  paymentMode: BillingPaymentMode;
+  status: "Paid" | "Partial" | "Due" | "Draft";
+}
+
+export interface AccountReceiptRecord {
+  id: string;
+  receiptNumber: string;
+  date: string;
+  kind: "patient" | "other";
+  sourceLabel: string; // e.g. Income / capital / loan | Supplier refund | Patient name
+  patientId?: string;
+  uhid?: string;
+  forCategory: string;
+  mode: BillingPaymentMode;
+  receivedInto: AccountsLedgerAccount;
+  amount: number;
+  reference?: string;
+  narration?: string;
+}
+
+export interface SupplierPayableRecord {
+  id: string;
+  name: string;
+  category: string;
+  payableAmount: number;
+}
+
+export interface AccountExpenseRecord {
+  id: string;
+  voucherNumber: string;
+  date: string;
+  category: string;
+  expenseName: string;
+  paidTo?: string;
+  paidFrom: AccountsLedgerAccount;
+  amount: number;
+  reference?: string;
+  narration?: string;
+}
+
+export interface AccountVoucherRecord {
+  id: string;
+  voucherNumber: string;
+  type: "Payment" | "Contra" | "Journal";
+  date: string;
+  summary: string;
+  fromAccount?: AccountsLedgerAccount;
+  toAccount?: AccountsLedgerAccount;
+  amount: number;
+  reference?: string;
+  narration?: string;
+}
+
 export interface ApiResponse<T> {
   ok: boolean;
   data: T;

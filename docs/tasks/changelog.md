@@ -1,5 +1,9 @@
 # HMS Changelog
 
+## 2026-12-26 — Billing & Accounts Module (Core Workspace, Dashboard, Today, New Bill, Money In/Out)
+- Extended `HospitalConfig`, `src/types/hms.types.ts`, `src/lib/data/hms-seed.ts`, and `HmsContext` with live Bills/Drafts (`BL2026-xxxxx`), Receipts (`RC2026-xxxxx`), Expenses (`EXP2026-xxxxx`), Supplier Payables, Cash in Hand, Bank & Digital Receipts balance, Contra (`CNT2026-xxxxx`), and Journal (`JRN2026-xxxxx`) accounting state synced with Patient `balanceDue`, Dashboard collections, and IPD advances.
+- Added `src/features/billing/` (`types`, `services`, `hooks`) and `src/app/dashboard/billing/` route UI featuring the dedicated Billing workspace shell (`BillingShell` with `More` accordion & `Back to hospital`), `BillingDashboardTab`, `TodayTab`, `NewBillTab` (including `Bill against` OPD encounters & `Drafts`), `MoneyInOutTabView` (`Receipt`, `Payment`, `Expense`, `Contra`, `Journal`), and live `All bills` / `IPD Billing` / `Outstanding` views.
+
 ## 2026-12-26 — IPD Module Implementation (`Nursing Station`, `In-patients`, `Duty Roster`)
 - Extended `HospitalConfig`, `src/types/hms.types.ts`, `src/lib/data/hms-seed.ts`, and `HmsContext` with `IPD_WARD_DEFINITIONS` (25 beds across `General Ward`, `Semi-Private Ward`, `Private Rooms`, `ICU`), `INITIAL_NURSES` + `ROSTER_DAYS`, IPD billing/charge categories, treatment direct issues, ward indents (`IND2026-xxxxx`), admission/transfer/discharge billing settlement, and nurse roster management.
 - Added `src/features/ipd/` (`types`, `services`, `hooks`) and `src/app/dashboard/ipd/` route UI (`IpdModule`, `NursingStationTab`, `InpatientsTab`, `DutyRosterTab`, `FullIpdRecordView`, `VitalsVisitView`, `IpdModals`).
