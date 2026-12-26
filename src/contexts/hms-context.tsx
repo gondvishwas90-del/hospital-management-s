@@ -14,8 +14,10 @@ import {
 } from "@/lib/config/hospital-config";
 import { DOCTORS_MASTER } from "@/lib/constants/hms-constants";
 import {
+  INITIAL_NURSES,
   INITIAL_PATIENTS,
   INITIAL_WARD_PATIENTS,
+  IPD_WARD_DEFINITIONS,
   RX_TEMPLATES_SEED,
 } from "@/lib/data/hms-seed";
 import { DISPLAY_DATE, TODAY_ISO } from "@/lib/date-utils";
@@ -27,16 +29,21 @@ import type {
   DischargeSummaryData,
   EncounterStatus,
   IpdAdmissionRequest,
+  IpdChargeCategory,
   LabOrderRecord,
   Locale,
+  NurseRecord,
+  NurseShiftType,
   OpdEncounterRecord,
   PatientGender,
   PatientRecord,
   PaymentMode,
+  PrescriptionRoute,
   PrescriptionTemplate,
   ThemeMode,
   UrgencyLevel,
   WardPatientRecord,
+  WardVitalReading,
 } from "@/types/hms.types";
 
 export type { ThemeMode };
@@ -136,6 +143,7 @@ interface HmsContextValue {
   labOrders: LabOrderRecord[];
   admissionRequests: IpdAdmissionRequest[];
   wardPatients: WardPatientRecord[];
+  nurses: NurseRecord[];
   collectionToday: number;
   receiptCountToday: number;
   registerPatient: (input: NewPatientInput) => PatientRecord;
@@ -161,11 +169,69 @@ interface HmsContextValue {
   sendWardIndent: (input: {
     wardPatientId: string;
     medicineName: string;
+    qty?: number;
+    unit?: string;
     urgency: "Routine" | "Urgent";
     note?: string;
     by: string;
   }) => void;
+  cancelWardIndent: (wardPatientId: string, indentId: string) => void;
   saveDischargeSummary: (wardPatientId: string, summary: Omit<DischargeSummaryData, "savedAt">) => void;
+  admitIpdPatient: (input: {
+    patientId: string;
+    doctorId: string;
+    wardName: string;
+    bed: string;
+    reason: string;
+    attendantName?: string;
+    attendantPhone?: string;
+    advanceAmount?: number;
+    requestId?: string;
+  }) => WardPatientRecord | null;
+  transferIpdBed: (input: {
+    wardPatientId: string;
+    toWardName: string;
+    toBed: string;
+    reason: string;
+  }) => void;
+  collectIpdPayment: (wardPatientId: string, amount: number, isAdvance?: boolean) => void;
+  addIpdCharge: (input: {
+    wardPatientId: string;
+    category: IpdChargeCategory;
+    service: string;
+    qty: number;
+    rate: number;
+    discount: number;
+  }) => void;
+  addIpdNote: (input: {
+    wardPatientId: string;
+    noteType: "Doctor" | "Nursing";
+    note: string;
+  }) => void;
+  recordWardVitalsAndVisit: (input: {
+    wardPatientId: string;
+    vital: Omit<WardVitalReading, "id" | "time" | "by">;
+    note?: string;
+    markVisited?: boolean;
+  }) => void;
+  directIssueIpdMedicine: (input: {
+    wardPatientId: string;
+    medicineName: string;
+    dose: string;
+    frequency: string;
+    route: PrescriptionRoute;
+    qty: number;
+  }) => void;
+  cancelIpdTreatment: (wardPatientId: string, treatmentId: string) => void;
+  finalizeIpdDischarge: (input: {
+    wardPatientId: string;
+    discount: number;
+    discountReason?: string;
+  }) => void;
+  updateNurseShift: (nurseId: string, dayKey: string, shift: NurseShiftType) => void;
+  copyPreviousWeekRoster: () => void;
+  assignNurseToPatient: (wardPatientId: string, nurseName?: string) => void;
+  autoAssignNurses: (dayKey: string, shift: "Day" | "Night") => number;
 }
 
 const HmsContext = createContext<HmsContextValue | null>(null);
@@ -194,9 +260,14 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
   const [labOrders, setLabOrders] = useState<LabOrderRecord[]>([]);
   const [admissionRequests, setAdmissionRequests] = useState<IpdAdmissionRequest[]>([]);
   const [wardPatients, setWardPatients] = useState<WardPatientRecord[]>(INITIAL_WARD_PATIENTS);
+  const [nurses, setNurses] = useState<NurseRecord[]>(INITIAL_NURSES);
+  const [ipdCollectionToday, setIpdCollectionToday] = useState(0);
+  const [ipdReceiptsToday, setIpdReceiptsToday] = useState(0);
   const [nextUhidSeq, setNextUhidSeq] = useState(88);
   const [nextTokenSeq, setNextTokenSeq] = useState(1);
   const [nextLabSeq, setNextLabSeq] = useState(26);
+  const [nextIpdSeq, setNextIpdSeq] = useState(16);
+  const [nextIndentSeq, setNextIndentSeq] = useState(4);
 
   const updateConfig = useCallback((partial: Partial<HospitalConfig>) => {
     setConfig((prev) => ({ ...prev, ...partial }));
@@ -621,14 +692,19 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
     (input: {
       wardPatientId: string;
       medicineName: string;
+      qty?: number;
+      unit?: string;
       urgency: "Routine" | "Urgent";
       note?: string;
       by: string;
     }) => {
-      const sentAt = new Date().toLocaleTimeString(config.currencyLocale, {
-        hour: "2-digit",
-        minute: "2-digit",
-      });
+      const sentAt = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+      const indentNumber = `${config.indentPrefix}${String(nextIndentSeq).padStart(5, "0")}`;
+      setNextIndentSeq((n) => n + 1);
+
       setWardPatients((prev) =>
         prev.map((wp) =>
           wp.id === input.wardPatientId
@@ -636,9 +712,18 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
                 ...wp,
                 medicinesLast24h: [
                   {
-                    id: `ind_${Date.now()}`,
+                    id: `ind_${Date.now()}_${nextIndentSeq}`,
+                    indentNumber,
+                    wardPatientId: wp.id,
+                    patientName: wp.patientName,
+                    ward: wp.ward,
+                    bed: wp.bed,
                     medicineName: input.medicineName,
+                    qty: input.qty ?? 1,
+                    unit: input.unit ?? "Strip",
+                    issuedQty: 0,
                     urgency: input.urgency,
+                    status: "Sent",
                     note: input.note?.trim() || undefined,
                     sentAt,
                     by: input.by,
@@ -650,8 +735,23 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
         )
       );
     },
-    [config.currencyLocale]
+    [config.currencyLocale, config.indentPrefix, nextIndentSeq]
   );
+
+  const cancelWardIndent = useCallback((wardPatientId: string, indentId: string) => {
+    setWardPatients((prev) =>
+      prev.map((wp) =>
+        wp.id === wardPatientId
+          ? {
+              ...wp,
+              medicinesLast24h: wp.medicinesLast24h.map((m) =>
+                m.id === indentId ? { ...m, status: "Cancelled" } : m
+              ),
+            }
+          : wp
+      )
+    );
+  }, []);
 
   const saveDischargeSummary = useCallback(
     (wardPatientId: string, summary: Omit<DischargeSummaryData, "savedAt">) => {
@@ -670,13 +770,420 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
     [config.currencyLocale]
   );
 
+  const admitIpdPatient = useCallback(
+    (input: {
+      patientId: string;
+      doctorId: string;
+      wardName: string;
+      bed: string;
+      reason: string;
+      attendantName?: string;
+      attendantPhone?: string;
+      advanceAmount?: number;
+      requestId?: string;
+    }): WardPatientRecord | null => {
+      const patient = patients.find((p) => p.id === input.patientId);
+      const doctor = DOCTORS_MASTER.find((d) => d.id === input.doctorId);
+      const wardDef = IPD_WARD_DEFINITIONS.find((w) => w.name === input.wardName);
+      if (!patient || !doctor || !wardDef) return null;
+
+      const ipdNumber = `${config.ipdPrefix}${String(nextIpdSeq).padStart(5, "0")}`;
+      setNextIpdSeq((n) => n + 1);
+      const nowTime = new Date().toLocaleTimeString(config.currencyLocale, {
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+      const advance = Math.max(0, input.advanceAmount ?? 0);
+
+      const newWp: WardPatientRecord = {
+        id: `wp_${Date.now()}_${nextIpdSeq}`,
+        ipdNumber,
+        bed: input.bed,
+        ward: wardDef.name,
+        status: "Active",
+        admittedAt: `${DISPLAY_DATE}, ${nowTime}`,
+        patientId: patient.id,
+        patientName: patient.fullName,
+        uhid: patient.uhid,
+        ageYears: patient.ageYears,
+        gender: patient.gender,
+        mobile: patient.mobile,
+        doctorId: doctor.id,
+        doctorName: doctor.name,
+        department: doctor.department,
+        dayNumber: 1,
+        admissionReason: input.reason.trim(),
+        attendantName: input.attendantName?.trim() || undefined,
+        attendantPhone: input.attendantPhone?.trim() || undefined,
+        advancePaid: advance,
+        charges: [
+          {
+            id: `chg_${Date.now()}`,
+            category: "Room / bed",
+            service: `${wardDef.name} · Bed ${input.bed} (1 day)`,
+            qty: 1,
+            rate: wardDef.dailyRate,
+            discount: 0,
+            date: DISPLAY_DATE,
+          },
+        ],
+        treatmentLog: [],
+        seenToday: false,
+        newReportsCount: 0,
+        vitalsDue: true,
+        vitalsTrend: [],
+        roundsToday: [],
+        recentNotes: [],
+        investigations: [],
+        medicinesLast24h: [],
+      };
+
+      setWardPatients((prev) => [newWp, ...prev]);
+      setPatients((prev) =>
+        prev.map((p) => (p.id === patient.id ? { ...p, admitted: true } : p))
+      );
+      if (input.requestId) {
+        setAdmissionRequests((prev) => prev.filter((r) => r.id !== input.requestId));
+      }
+      if (advance > 0) {
+        setIpdCollectionToday((c) => c + advance);
+        setIpdReceiptsToday((r) => r + 1);
+      }
+      return newWp;
+    },
+    [config.currencyLocale, config.ipdPrefix, nextIpdSeq, patients]
+  );
+
+  const transferIpdBed = useCallback(
+    (input: { wardPatientId: string; toWardName: string; toBed: string; reason: string }) => {
+      const timeStr = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+      setWardPatients((prev) =>
+        prev.map((wp) =>
+          wp.id === input.wardPatientId
+            ? {
+                ...wp,
+                ward: input.toWardName,
+                bed: input.toBed,
+                recentNotes: [
+                  {
+                    id: `rn_${Date.now()}`,
+                    doctorId: wp.doctorId,
+                    doctorName: config.adminName,
+                    noteType: "Nursing",
+                    timestamp: timeStr,
+                    note: `Transferred bed to ${input.toWardName} · Bed ${input.toBed}. Reason: ${input.reason.trim()}`,
+                  },
+                  ...wp.recentNotes,
+                ],
+              }
+            : wp
+        )
+      );
+    },
+    [config.adminName, config.currencyLocale]
+  );
+
+  const collectIpdPayment = useCallback((wardPatientId: string, amount: number) => {
+    if (amount <= 0) return;
+    setWardPatients((prev) =>
+      prev.map((wp) =>
+        wp.id === wardPatientId
+          ? { ...wp, advancePaid: wp.advancePaid + amount }
+          : wp
+      )
+    );
+    setIpdCollectionToday((c) => c + amount);
+    setIpdReceiptsToday((r) => r + 1);
+  }, []);
+
+  const addIpdCharge = useCallback(
+    (input: {
+      wardPatientId: string;
+      category: IpdChargeCategory;
+      service: string;
+      qty: number;
+      rate: number;
+      discount: number;
+    }) => {
+      setWardPatients((prev) =>
+        prev.map((wp) =>
+          wp.id === input.wardPatientId
+            ? {
+                ...wp,
+                charges: [
+                  ...wp.charges,
+                  {
+                    id: `chg_${Date.now()}`,
+                    category: input.category,
+                    service: input.service.trim(),
+                    qty: input.qty,
+                    rate: input.rate,
+                    discount: input.discount,
+                    date: DISPLAY_DATE,
+                  },
+                ],
+              }
+            : wp
+        )
+      );
+    },
+    []
+  );
+
+  const addIpdNote = useCallback(
+    (input: { wardPatientId: string; noteType: "Doctor" | "Nursing"; note: string }) => {
+      if (!input.note.trim()) return;
+      const timestamp = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+      setWardPatients((prev) =>
+        prev.map((wp) =>
+          wp.id === input.wardPatientId
+            ? {
+                ...wp,
+                recentNotes: [
+                  {
+                    id: `rn_${Date.now()}`,
+                    doctorId: wp.doctorId,
+                    doctorName:
+                      input.noteType === "Doctor"
+                        ? wp.doctorName
+                        : wp.assignedNurse ?? "Ward Nurse",
+                    noteType: input.noteType,
+                    timestamp,
+                    note: input.note.trim(),
+                  },
+                  ...wp.recentNotes,
+                ],
+              }
+            : wp
+        )
+      );
+    },
+    [config.currencyLocale]
+  );
+
+  const recordWardVitalsAndVisit = useCallback(
+    (input: {
+      wardPatientId: string;
+      vital: Omit<WardVitalReading, "id" | "time" | "by">;
+      note?: string;
+      markVisited?: boolean;
+    }) => {
+      const timestamp = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+      const spo2Num = Number.parseFloat(input.vital.spo2.replace(/[^\d.]/g, ""));
+      const alertText = !Number.isNaN(spo2Num) && spo2Num > 0 && spo2Num < 94 ? "SpO2 low" : undefined;
+
+      setWardPatients((prev) =>
+        prev.map((wp) => {
+          if (wp.id !== input.wardPatientId) return wp;
+          const byName = wp.assignedNurse ?? "Ward Nurse";
+          const reading: WardVitalReading = {
+            id: `v_${Date.now()}`,
+            time: timestamp,
+            bp: input.vital.bp || "—",
+            pulse: input.vital.pulse || "—",
+            temp: input.vital.temp || "—",
+            spo2: input.vital.spo2 || "—",
+            rr: input.vital.rr || "—",
+            io: input.vital.io || "—",
+            by: byName,
+            alertText,
+          };
+          const noteEntry =
+            input.markVisited || input.note?.trim()
+              ? {
+                  id: `rn_${Date.now()}`,
+                  doctorId: wp.doctorId,
+                  doctorName: byName,
+                  noteType: "Nursing" as const,
+                  timestamp,
+                  note: input.note?.trim() || "Vitals recorded & nursing round completed.",
+                }
+              : null;
+          return {
+            ...wp,
+            vitalsDue: false,
+            seenToday: input.markVisited ? true : wp.seenToday,
+            vitalsTrend: [reading, ...wp.vitalsTrend],
+            roundsToday:
+              input.markVisited && noteEntry ? [noteEntry, ...wp.roundsToday] : wp.roundsToday,
+            recentNotes: noteEntry ? [noteEntry, ...wp.recentNotes] : wp.recentNotes,
+          };
+        })
+      );
+    },
+    [config.currencyLocale]
+  );
+
+  const directIssueIpdMedicine = useCallback(
+    (input: {
+      wardPatientId: string;
+      medicineName: string;
+      dose: string;
+      frequency: string;
+      route: PrescriptionRoute;
+      qty: number;
+    }) => {
+      const timeStr = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+      setWardPatients((prev) =>
+        prev.map((wp) =>
+          wp.id === input.wardPatientId
+            ? {
+                ...wp,
+                treatmentLog: [
+                  {
+                    id: `trt_${Date.now()}`,
+                    time: timeStr,
+                    medicineName: input.medicineName,
+                    dose: input.dose,
+                    frequency: input.frequency,
+                    route: input.route,
+                    qty: input.qty,
+                    by: config.adminName,
+                    status: "Issued",
+                  },
+                  ...wp.treatmentLog,
+                ],
+              }
+            : wp
+        )
+      );
+    },
+    [config.adminName, config.currencyLocale]
+  );
+
+  const cancelIpdTreatment = useCallback((wardPatientId: string, treatmentId: string) => {
+    setWardPatients((prev) =>
+      prev.map((wp) =>
+        wp.id === wardPatientId
+          ? {
+              ...wp,
+              treatmentLog: wp.treatmentLog.map((t) =>
+                t.id === treatmentId ? { ...t, status: "Cancelled" } : t
+              ),
+            }
+          : wp
+      )
+    );
+  }, []);
+
+  const finalizeIpdDischarge = useCallback(
+    (input: { wardPatientId: string; discount: number; discountReason?: string }) => {
+      const nowStr = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+      const target = wardPatients.find((w) => w.id === input.wardPatientId);
+      if (!target) return;
+
+      const gross = target.charges.reduce(
+        (sum, c) => sum + Math.max(0, c.qty * c.rate - c.discount),
+        0
+      );
+      const net = Math.max(0, gross - Math.max(0, input.discount));
+      const settlement = Math.max(0, net - target.advancePaid);
+
+      setWardPatients((prev) =>
+        prev.map((wp) =>
+          wp.id === input.wardPatientId
+            ? {
+                ...wp,
+                status: "Discharged",
+                advancePaid: wp.advancePaid + settlement,
+                finalBillDiscount: input.discount,
+                finalBillDiscountReason: input.discountReason?.trim() || undefined,
+                finalBillGeneratedAt: nowStr,
+              }
+            : wp
+        )
+      );
+      setPatients((prev) =>
+        prev.map((p) => (p.id === target.patientId ? { ...p, admitted: false } : p))
+      );
+      if (settlement > 0) {
+        setIpdCollectionToday((c) => c + settlement);
+        setIpdReceiptsToday((r) => r + 1);
+      }
+    },
+    [config.currencyLocale, wardPatients]
+  );
+
+  const updateNurseShift = useCallback(
+    (nurseId: string, dayKey: string, shift: NurseShiftType) => {
+      setNurses((prev) =>
+        prev.map((n) =>
+          n.id === nurseId
+            ? { ...n, weeklyShift: { ...n.weeklyShift, [dayKey]: shift } }
+            : n
+        )
+      );
+    },
+    []
+  );
+
+  const copyPreviousWeekRoster = useCallback(() => {
+    setNurses((prev) =>
+      prev.map((n, idx) => ({
+        ...n,
+        weeklyShift: {
+          "2026-12-21": idx === 0 ? "Day" : "Night",
+          "2026-12-22": idx === 0 ? "Day" : "Night",
+          "2026-12-23": idx === 0 ? "Day" : "Night",
+          "2026-12-24": idx === 0 ? "Day" : "Off",
+          "2026-12-25": idx === 0 ? "Day" : "Night",
+          "2026-12-26": "Off",
+          "2026-12-27": "Off",
+        },
+      }))
+    );
+  }, []);
+
+  const assignNurseToPatient = useCallback((wardPatientId: string, nurseName?: string) => {
+    setWardPatients((prev) =>
+      prev.map((wp) =>
+        wp.id === wardPatientId
+          ? { ...wp, assignedNurse: nurseName || undefined }
+          : wp
+      )
+    );
+  }, []);
+
+  const autoAssignNurses = useCallback(
+    (dayKey: string, shift: "Day" | "Night"): number => {
+      const onDuty = nurses.filter((n) => n.weeklyShift[dayKey] === shift);
+      if (onDuty.length === 0) return 0;
+      let count = 0;
+      setWardPatients((prev) =>
+        prev.map((wp) => {
+          if (wp.status !== "Active") return wp;
+          const chosen = onDuty[count % onDuty.length];
+          count++;
+          return { ...wp, assignedNurse: chosen.name };
+        })
+      );
+      return count;
+    },
+    [nurses]
+  );
+
   const { collectionToday, receiptCountToday } = useMemo(() => {
     const paidList = encounters.filter((e) => e.paid && e.status !== "cancelled");
     return {
-      collectionToday: paidList.reduce((sum, e) => sum + e.fee, 0),
-      receiptCountToday: paidList.length,
+      collectionToday: paidList.reduce((sum, e) => sum + e.fee, 0) + ipdCollectionToday,
+      receiptCountToday: paidList.length + ipdReceiptsToday,
     };
-  }, [encounters]);
+  }, [encounters, ipdCollectionToday, ipdReceiptsToday]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -737,6 +1244,7 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
         labOrders,
         admissionRequests,
         wardPatients,
+        nurses,
         collectionToday,
         receiptCountToday,
         registerPatient,
@@ -753,7 +1261,21 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
         cancelLabOrder,
         markWardPatientVisited,
         sendWardIndent,
+        cancelWardIndent,
         saveDischargeSummary,
+        admitIpdPatient,
+        transferIpdBed,
+        collectIpdPayment,
+        addIpdCharge,
+        addIpdNote,
+        recordWardVitalsAndVisit,
+        directIssueIpdMedicine,
+        cancelIpdTreatment,
+        finalizeIpdDischarge,
+        updateNurseShift,
+        copyPreviousWeekRoster,
+        assignNurseToPatient,
+        autoAssignNurses,
       }}
     >
       {children}

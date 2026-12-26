@@ -13,6 +13,7 @@ export interface HospitalConfig {
   visitPrefix: string;
   labPrefix: string;
   ipdPrefix: string;
+  indentPrefix: string;
   currencySymbol: string;
   currencyLocale: string;
   opdStartHour: number;
@@ -40,6 +41,7 @@ export const DEFAULT_HOSPITAL_CONFIG: HospitalConfig = {
   visitPrefix: "OPD2026-",
   labPrefix: "LAB2026-",
   ipdPrefix: "IPD2026-",
+  indentPrefix: "IND2026-",
   currencySymbol: "₹",
   currencyLocale: "en-IN",
   opdStartHour: 9,

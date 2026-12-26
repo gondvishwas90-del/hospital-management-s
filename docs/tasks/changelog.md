@@ -1,5 +1,10 @@
 # HMS Changelog
 
+## 2026-12-26 — IPD Module Implementation (`Nursing Station`, `In-patients`, `Duty Roster`)
+- Extended `HospitalConfig`, `src/types/hms.types.ts`, `src/lib/data/hms-seed.ts`, and `HmsContext` with `IPD_WARD_DEFINITIONS` (25 beds across `General Ward`, `Semi-Private Ward`, `Private Rooms`, `ICU`), `INITIAL_NURSES` + `ROSTER_DAYS`, IPD billing/charge categories, treatment direct issues, ward indents (`IND2026-xxxxx`), admission/transfer/discharge billing settlement, and nurse roster management.
+- Added `src/features/ipd/` (`types`, `services`, `hooks`) and `src/app/dashboard/ipd/` route UI (`IpdModule`, `NursingStationTab`, `InpatientsTab`, `DutyRosterTab`, `FullIpdRecordView`, `VitalsVisitView`, `IpdModals`).
+- Synced IPD Admission Requests directly from Doctor Consultation Workspace and Ward Round charts across `Doctor`, `IPD`, and `Dashboard`.
+
 ## 2026-12-26 — Doctor Module Implementation (`My Queue`, Consultation Workspace, `Ward Rounds`)
 - Extended `HospitalConfig`, `src/types/hms.types.ts`, `src/lib/data/hms-seed.ts`, and `HmsContext` with full Doctor consultation records, 14 Prescription Templates, Lab Orders (`LAB2026-xxxxx`), Medicines & Diagnoses catalogs, IPD Admission Requests, and 4 seeded IPD Ward Patients.
 - Added `src/features/doctor/` (`types`, `services`, `hooks`, `utils`) and `src/app/dashboard/doctor/` route UI (`DoctorModule`, `MyQueueTab`, `ConsultationWorkspace`, `ConsultationModals`, `WardRoundsTab`, `WardChartView`) reusing `PageHeader`, `MetricStrip`, `AppTable`, `AppDrawer`, `AppFormModal`, `StatusBadge`, `PriorityBadge`, `FormSection`, `SelectField`, and `SegmentedTabs`.

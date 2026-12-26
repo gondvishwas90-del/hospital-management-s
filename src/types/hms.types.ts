@@ -297,17 +297,75 @@ export interface WardRoundNote {
   id: string;
   doctorId: string;
   doctorName: string;
+  noteType?: "Doctor" | "Nursing";
   timestamp: string;
   note: string;
 }
 
 export interface WardIndentRecord {
   id: string;
+  indentNumber?: string;
+  wardPatientId?: string;
+  patientName?: string;
+  ward?: string;
+  bed?: string;
   medicineName: string;
+  qty?: number;
+  unit?: string;
+  issuedQty?: number;
   urgency: "Routine" | "Urgent";
+  status?: "Sent" | "Issued" | "Cancelled";
   note?: string;
   sentAt: string;
   by: string;
+}
+
+export type IpdChargeCategory =
+  | "Room / bed"
+  | "Consultation"
+  | "Nursing"
+  | "Medicines"
+  | "Investigation"
+  | "Other";
+
+export interface IpdChargeItem {
+  id: string;
+  category: IpdChargeCategory;
+  service: string;
+  qty: number;
+  rate: number;
+  discount: number;
+  date: string;
+}
+
+export interface IpdTreatmentEntry {
+  id: string;
+  time: string;
+  medicineName: string;
+  dose: string;
+  frequency: string;
+  route: PrescriptionRoute;
+  qty: number;
+  by: string;
+  status: "Issued" | "Cancelled";
+}
+
+export interface IpdWardDefinition {
+  id: string;
+  name: string;
+  type: "General" | "Semi-Private" | "Private" | "ICU";
+  floor: string;
+  dailyRate: number;
+  beds: string[];
+}
+
+export type NurseShiftType = "Day" | "Night" | "Off";
+
+export interface NurseRecord {
+  id: string;
+  name: string;
+  wardScope: string;
+  weeklyShift: Record<string, NurseShiftType>;
 }
 
 export interface DischargeSummaryData {
@@ -326,6 +384,8 @@ export interface WardPatientRecord {
   ipdNumber: string;
   bed: string;
   ward: string;
+  status: "Active" | "Discharged";
+  admittedAt: string;
   patientId: string;
   patientName: string;
   uhid: string;
@@ -337,7 +397,15 @@ export interface WardPatientRecord {
   department: string;
   dayNumber: number;
   admissionReason: string;
+  attendantName?: string;
+  attendantPhone?: string;
   assignedNurse?: string;
+  advancePaid: number;
+  charges: IpdChargeItem[];
+  treatmentLog: IpdTreatmentEntry[];
+  finalBillDiscount?: number;
+  finalBillDiscountReason?: string;
+  finalBillGeneratedAt?: string;
   seenToday: boolean;
   newReportsCount: number;
   vitalsDue: boolean;
