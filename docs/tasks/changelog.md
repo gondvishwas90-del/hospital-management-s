@@ -1,5 +1,9 @@
 # HMS Changelog
 
+## 2026-12-26 — Agentation Dev Feedback & MCP Setup
+- Installed `agentation` (`devDependencies`) and wired `<Agentation endpoint="http://localhost:4747" />` (rendered only when `process.env.NODE_ENV === "development"`) inside `src/components/providers/app-providers.tsx`.
+- Registered `agentation` MCP server (`cmd /c npx -y agentation-mcp server`) in `C:\Users\User\.gemini\config\mcp_config.json` and ran `npx -y agentation-mcp doctor`.
+
 ## 2026-12-26 — Medical / Pharmacy Module (`Pending Rx`, `Ward Indents`, `Counter Sale`, `Stock & Batches`, `Returns`)
 - Extended `HospitalConfig`, `src/types/hms.types.ts`, `src/lib/data/hms-seed.ts`, and `HmsContext` with batch-tracked `INITIAL_PHARMACY_INVENTORY` (14 medicines across `Main Pharmacy` & `OT Store` with HSN, MRP, purchase rate, GST%, expiry batches), `7` seeded `INITIAL_PENDING_RX_SEED` rows (`RX2026-00211..00217`), auto-routing of completed Doctor prescriptions into the Pharmacy queue, live `issueWardIndentFromPharmacy`, batch additions, stock adjustments, returns, and live Dashboard KPI sync (`Pending pharmacy Rx`, `Low-stock medicines`).
 - Added `src/features/pharmacy/` (`types`, `services`, `hooks`) and `src/app/dashboard/pharmacy/` route UI (`PharmacyModule`, `RxQueueTab`, `DispenseRxModal`, `PharmacyIndentsTab`, `StockBatchesTab`, `CounterAndReturnsTab`).

@@ -13,6 +13,7 @@
   - Next.js `16.5.3` (App Router, Turbopack, `cacheComponents: true`, `partialPrefetching: true`)
   - React `19.3.1` + TypeScript (`strict: true`, `@/*` → `./src/*`)
   - Tailwind CSS `4.3.3` + `shadcn/ui` (`components.json`) + `motion` + `lucide-react`
+  - Visual Feedback (Dev-only): `agentation` (`3.1.2`) mounted in `src/components/providers/app-providers.tsx` with `endpoint="http://localhost:4747"` + `agentation-mcp` registered in Antigravity MCP config (`C:\Users\User\.gemini\config\mcp_config.json`)
   - Visual Design System: **Fernly** (`src/components/ui/fernly-project-dashboard.tsx` + `src/app/globals.css` `--fy-a` accent tokens, Light/Dark modes)
   - Font: `Plus Jakarta Sans` + `Geist Mono`
 
