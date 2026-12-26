@@ -18,6 +18,9 @@ export function useBilling() {
     vouchers,
     cashInHand,
     bankBalance,
+    purchases,
+    accountLedgers,
+    counterClosings,
     saveBillOrDraft,
     recordPatientReceipt,
     recordOtherReceipt,
@@ -27,6 +30,9 @@ export function useBilling() {
     recordContraEntry,
     recordJournalEntry,
     collectIpdPayment,
+    recordPurchaseInvoice,
+    addCustomLedger,
+    closeCashCounter,
     setAuditDrawerOpen,
   } = useHms();
 
@@ -45,6 +51,9 @@ export function useBilling() {
     vouchers,
     cashInHand,
     bankBalance,
+    purchases,
+    accountLedgers,
+    counterClosings,
     saveBillOrDraft,
     recordPatientReceipt,
     recordOtherReceipt,
@@ -54,6 +63,9 @@ export function useBilling() {
     recordContraEntry,
     recordJournalEntry,
     collectIpdPayment,
+    recordPurchaseInvoice,
+    addCustomLedger,
+    closeCashCounter,
     setAuditDrawerOpen,
   };
 }

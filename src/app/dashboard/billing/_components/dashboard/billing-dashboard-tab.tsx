@@ -100,7 +100,7 @@ export function BillingDashboardTab({
       label: "Stock value (at cost)",
       value: money(INITIAL_ACCOUNTS_LEDGER.stockValueAtCost),
       icon: Package,
-      onClick: () => onJump("sales-purchase"),
+      onClick: () => onJump("stock-summary"),
     },
     {
       label: "GST payable this month",
@@ -123,14 +123,14 @@ export function BillingDashboardTab({
     onClick: () => void;
   }> = [
     { label: "New bill", icon: FilePlus2, onClick: () => onJump("new-bill") },
-    { label: "Sale", icon: ShoppingCart, onClick: () => onJump("sales-purchase") },
+    { label: "Sale", icon: ShoppingCart, onClick: () => onJump("sale") },
     { label: "Receipt", icon: Receipt, onClick: () => onJump("money-inout", "receipt") },
     { label: "Payment", icon: CreditCard, onClick: () => onJump("money-inout", "payment") },
     { label: "Expense", icon: Wallet, onClick: () => onJump("money-inout", "expense") },
-    { label: "Purchase", icon: Package, onClick: () => onJump("sales-purchase") },
+    { label: "Purchase", icon: Package, onClick: () => onJump("purchase") },
     { label: "Contra", icon: ArrowLeftRight, onClick: () => onJump("money-inout", "advanced") },
     { label: "Journal", icon: BookOpen, onClick: () => onJump("money-inout", "advanced") },
-    { label: "Transfer", icon: RefreshCcw, onClick: () => onJump("ipd-billing") },
+    { label: "Transfer", icon: RefreshCcw, onClick: () => onJump("stock-transfer") },
     { label: "Reports", icon: BarChart3, onClick: () => onJump("reports") },
   ];
 

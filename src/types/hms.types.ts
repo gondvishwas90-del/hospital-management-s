@@ -558,6 +558,77 @@ export interface AccountVoucherRecord {
   narration?: string;
 }
 
+export type AccountNature =
+  | "Assets"
+  | "Liabilities"
+  | "Capital"
+  | "Income"
+  | "Expenses";
+
+export interface AccountGroupItem {
+  id: string;
+  name: string;
+  nature: AccountNature;
+  ledgerCount: number;
+  balance: number;
+  side: "Dr" | "Cr";
+  parentGroup?: string;
+}
+
+export interface AccountLedgerItem {
+  id: string;
+  code: string;
+  name: string;
+  nature: AccountNature;
+  groupName: string;
+  openingBalance: number;
+  openingSide: "Dr" | "Cr";
+  currentBalance: number;
+  currentSide: "Dr" | "Cr";
+  builtIn: boolean;
+}
+
+export interface PurchaseInvoiceRecord {
+  id: string;
+  purchaseNumber: string;
+  date: string;
+  supplierId: string;
+  supplierName: string;
+  invoiceNumber: string;
+  itemsCount: number;
+  taxableValue: number;
+  gstAmount: number;
+  netTotal: number;
+  paymentType: "Credit" | "Cash" | "Bank";
+}
+
+export interface CounterClosingRecord {
+  id: string;
+  closedAt: string;
+  cashCollected: number;
+  digitalCollected: number;
+  totalCollected: number;
+  receiptCount: number;
+  closedBy: string;
+  note?: string;
+}
+
+export interface BillingReportDef {
+  id: string;
+  title: string;
+  category:
+    | "Billing & collections"
+    | "Sales & purchase"
+    | "Parties"
+    | "Cash & bank"
+    | "Pharmacy & stock"
+    | "Inventory"
+    | "GST"
+    | "Accounts & GST";
+  overviewGroup?: "COLLECTIONS" | "BOOKS" | "GST";
+  description: string;
+}
+
 export interface ApiResponse<T> {
   ok: boolean;
   data: T;

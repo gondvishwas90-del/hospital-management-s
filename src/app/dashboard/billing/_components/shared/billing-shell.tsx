@@ -15,9 +15,12 @@ import {
   FilePlus2,
   HelpCircle,
   LayoutGrid,
+  Package,
   Plus,
   Receipt,
+  RefreshCcw,
   Search,
+  ShoppingCart,
   SlidersHorizontal,
   Users,
   Wallet,
@@ -47,7 +50,13 @@ const MORE_ITEMS: Array<{ group: string; id: BillingScreenId; label: string; ico
   { group: "Bills", id: "all-bills", label: "All bills", icon: Receipt },
   { group: "Bills", id: "ipd-billing", label: "IPD Billing", icon: BedDouble },
   { group: "Bills", id: "outstanding", label: "Outstanding", icon: Users },
-  { group: "Sales & purchase", id: "sales-purchase", label: "Sale & purchase", icon: Wallet },
+  { group: "Sales & purchase", id: "sale", label: "Sale", icon: ShoppingCart },
+  { group: "Sales & purchase", id: "sale-return", label: "Sale return", icon: RefreshCcw },
+  { group: "Sales & purchase", id: "purchase", label: "Purchase", icon: Package },
+  { group: "Sales & purchase", id: "purchase-return", label: "Purchase return", icon: RefreshCcw },
+  { group: "Stock", id: "stock-summary", label: "Stock summary", icon: Package },
+  { group: "Stock", id: "stock-movement", label: "Stock movement", icon: ArrowLeftRight },
+  { group: "Stock", id: "stock-transfer", label: "Stock transfer", icon: ArrowLeftRight },
 ];
 
 const SCREEN_TITLES: Record<BillingScreenId, string> = {
@@ -58,9 +67,15 @@ const SCREEN_TITLES: Record<BillingScreenId, string> = {
   "all-bills": "All bills",
   "ipd-billing": "IPD Billing",
   outstanding: "Outstanding",
+  sale: "Sale",
+  "sale-return": "Sale return",
+  purchase: "Purchase",
+  "purchase-return": "Purchase return",
+  "stock-summary": "Stock summary",
+  "stock-movement": "Stock movement",
+  "stock-transfer": "Stock transfer",
   reports: "Reports",
   setup: "Setup",
-  "sales-purchase": "Sales & purchase",
 };
 
 export function BillingShell({

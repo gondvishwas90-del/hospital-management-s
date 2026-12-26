@@ -1,5 +1,11 @@
 # HMS Changelog
 
+## 2026-12-26 — Billing & Accounts Full Suite (`Reports`, `Setup`, `Cash Desk`, `Sales & Purchase`, `Stock`)
+- Upgraded `Today` (`today-tab.tsx`) to the 4-column Cash Desk (`Bills to collect`, `IPD final bill / discharge`, `Refunds awaiting approval`, `My counter today` with `Close counter` & `Closing history` drawer).
+- Added `BillingReportsTab` (`billing-reports-tab.tsx`) with `COLLECTIONS`/`BOOKS`/`GST` Overview hub, `44`-report searchable directory (`BILLING_REPORTS_CATALOG`), and interactive Report Viewer (date preset chips, collapsible bar chart, CSV/Excel download, Print, and totals row).
+- Added `BillingSetupTab` (`billing-setup-tab.tsx`) with 11-card Accounts Setup hub (`Account groups`, `Ledgers` + custom `+ Add ledger` modal, `Cash & bank`, `Customers`, `Suppliers`, `Products` GST/HSN, `Stores`, `Expense categories`).
+- Added `SalesPurchaseStockViews` (`sales-purchase-views.tsx`) for `Sale`, `Sale return`, `Purchase` (with `+ New purchase`), `Purchase return`, `Stock summary`, `Stock movement`, and `Stock transfer`, wired into the `BillingShell` `More` accordion.
+
 ## 2026-12-26 — Billing & Accounts Module (Core Workspace, Dashboard, Today, New Bill, Money In/Out)
 - Extended `HospitalConfig`, `src/types/hms.types.ts`, `src/lib/data/hms-seed.ts`, and `HmsContext` with live Bills/Drafts (`BL2026-xxxxx`), Receipts (`RC2026-xxxxx`), Expenses (`EXP2026-xxxxx`), Supplier Payables, Cash in Hand, Bank & Digital Receipts balance, Contra (`CNT2026-xxxxx`), and Journal (`JRN2026-xxxxx`) accounting state synced with Patient `balanceDue`, Dashboard collections, and IPD advances.
 - Added `src/features/billing/` (`types`, `services`, `hooks`) and `src/app/dashboard/billing/` route UI featuring the dedicated Billing workspace shell (`BillingShell` with `More` accordion & `Back to hospital`), `BillingDashboardTab`, `TodayTab`, `NewBillTab` (including `Bill against` OPD encounters & `Drafts`), `MoneyInOutTabView` (`Receipt`, `Payment`, `Expense`, `Contra`, `Journal`), and live `All bills` / `IPD Billing` / `Outstanding` views.

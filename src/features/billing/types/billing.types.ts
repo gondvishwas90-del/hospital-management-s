@@ -6,8 +6,14 @@ export type BillingScreenId =
   | "all-bills"
   | "ipd-billing"
   | "outstanding"
+  | "sale"
+  | "sale-return"
+  | "purchase"
+  | "purchase-return"
+  | "stock-summary"
+  | "stock-movement"
+  | "stock-transfer"
   | "reports"
-  | "setup"
-  | "sales-purchase";
+  | "setup";
 
 export type MoneyInOutTab = "receipt" | "payment" | "expense" | "advanced";

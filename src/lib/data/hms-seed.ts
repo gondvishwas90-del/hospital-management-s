@@ -1,10 +1,14 @@
 import type {
   AccountExpenseRecord,
+  AccountGroupItem,
+  AccountLedgerItem,
   AccountReceiptRecord,
   AccountVoucherRecord,
   ActivityEvent,
+  BillingReportDef,
   BillingServiceItem,
   ClinicalNoteTemplate,
+  CounterClosingRecord,
   IpdWardDefinition,
   LabTestMasterItem,
   LowStockMedicine,
@@ -13,6 +17,7 @@ import type {
   PatientBillRecord,
   PatientRecord,
   PrescriptionTemplate,
+  PurchaseInvoiceRecord,
   SupplierPayableRecord,
   WardPatientRecord,
 } from "@/types/hms.types";
@@ -565,3 +570,139 @@ export const INITIAL_RECEIPTS_SEED: AccountReceiptRecord[] = [
 
 export const INITIAL_EXPENSES_SEED: AccountExpenseRecord[] = [];
 export const INITIAL_VOUCHERS_SEED: AccountVoucherRecord[] = [];
+
+export const INITIAL_PURCHASES_SEED: PurchaseInvoiceRecord[] = [
+  {
+    id: "pur1",
+    purchaseNumber: "PUR2026-00041",
+    date: "2026-12-18",
+    supplierId: "sup1",
+    supplierName: "MedPlus Pharma Distributors",
+    invoiceNumber: "MP-88412",
+    itemsCount: 18,
+    taxableValue: 342800,
+    gstAmount: 41700,
+    netTotal: 384500,
+    paymentType: "Credit",
+  },
+  {
+    id: "pur2",
+    purchaseNumber: "PUR2026-00042",
+    date: "2026-12-20",
+    supplierId: "sup2",
+    supplierName: "Apollo Surgical & Consumables",
+    invoiceNumber: "AS-19044",
+    itemsCount: 11,
+    taxableValue: 126785,
+    gstAmount: 15215,
+    netTotal: 142000,
+    paymentType: "Credit",
+  },
+  {
+    id: "pur3",
+    purchaseNumber: "PUR2026-00043",
+    date: "2026-12-22",
+    supplierId: "sup3",
+    supplierName: "Apex Diagnostic Reagents",
+    invoiceNumber: "AD-4420",
+    itemsCount: 6,
+    taxableValue: 58050,
+    gstAmount: 10450,
+    netTotal: 68500,
+    paymentType: "Credit",
+  },
+];
+
+export const INITIAL_COUNTER_CLOSINGS: CounterClosingRecord[] = [];
+
+export const ACCOUNT_GROUPS_SEED: AccountGroupItem[] = [
+  { id: "ag1", name: "Cash & Bank", nature: "Assets", ledgerCount: 2, balance: 1152606.92, side: "Dr" },
+  { id: "ag2", name: "Sundry Debtors (Patients)", nature: "Assets", ledgerCount: 1, balance: 800, side: "Dr" },
+  { id: "ag3", name: "Pharmacy & Stock-in-Hand", nature: "Assets", ledgerCount: 1, balance: 5357644, side: "Dr" },
+  { id: "ag4", name: "Duties & Taxes (Input Credit)", nature: "Assets", ledgerCount: 1, balance: 632756.7, side: "Dr" },
+  { id: "ag5", name: "Sundry Creditors (Suppliers)", nature: "Liabilities", ledgerCount: 1, balance: 595000, side: "Cr" },
+  { id: "ag6", name: "Patient Advances Held", nature: "Liabilities", ledgerCount: 1, balance: 500, side: "Cr" },
+  { id: "ag7", name: "Output GST Payable", nature: "Liabilities", ledgerCount: 1, balance: 0, side: "Cr" },
+  { id: "ag8", name: "Capital Account", nature: "Capital", ledgerCount: 2, balance: 5000000, side: "Cr" },
+  { id: "ag9", name: "Clinical & Hospital Income", nature: "Income", ledgerCount: 5, balance: 4491.86, side: "Cr" },
+  { id: "ag10", name: "Pharmacy Sales", nature: "Income", ledgerCount: 2, balance: 0, side: "Cr" },
+  { id: "ag11", name: "Direct Hospital Expenses", nature: "Expenses", ledgerCount: 12, balance: 0, side: "Dr" },
+  { id: "ag12", name: "Indirect Admin & Utilities", nature: "Expenses", ledgerCount: 20, balance: 0, side: "Dr" },
+];
+
+export const ACCOUNTS_LEDGERS_SEED: AccountLedgerItem[] = [
+  { id: "lg1", code: "1000", name: "Cash in hand", nature: "Assets", groupName: "Cash & Bank", openingBalance: 101450, openingSide: "Dr", currentBalance: 101450, currentSide: "Dr", builtIn: true },
+  { id: "lg2", code: "1010", name: "Bank & digital receipts", nature: "Assets", groupName: "Cash & Bank", openingBalance: 1051156.92, openingSide: "Dr", currentBalance: 1051156.92, currentSide: "Dr", builtIn: true },
+  { id: "lg3", code: "1100", name: "Patient receivables", nature: "Assets", groupName: "Sundry Debtors (Patients)", openingBalance: 800, openingSide: "Dr", currentBalance: 800, currentSide: "Dr", builtIn: true },
+  { id: "lg4", code: "1200", name: "Pharmacy inventory", nature: "Assets", groupName: "Pharmacy & Stock-in-Hand", openingBalance: 5357644, openingSide: "Dr", currentBalance: 5357644, currentSide: "Dr", builtIn: true },
+  { id: "lg5", code: "1300", name: "GST input credit", nature: "Assets", groupName: "Duties & Taxes (Input Credit)", openingBalance: 632756.7, openingSide: "Dr", currentBalance: 632756.7, currentSide: "Dr", builtIn: true },
+  { id: "lg6", code: "2000", name: "Supplier payables", nature: "Liabilities", groupName: "Sundry Creditors (Suppliers)", openingBalance: 595000, openingSide: "Cr", currentBalance: 595000, currentSide: "Cr", builtIn: true },
+  { id: "lg7", code: "2100", name: "Patient advances", nature: "Liabilities", groupName: "Patient Advances Held", openingBalance: 500, openingSide: "Cr", currentBalance: 500, currentSide: "Cr", builtIn: true },
+  { id: "lg8", code: "2200", name: "GST output payable", nature: "Liabilities", groupName: "Output GST Payable", openingBalance: 0, openingSide: "Cr", currentBalance: 0, currentSide: "Cr", builtIn: true },
+  { id: "lg9", code: "3000", name: "Capital account", nature: "Capital", groupName: "Capital Account", openingBalance: 5000000, openingSide: "Cr", currentBalance: 5000000, currentSide: "Cr", builtIn: true },
+  { id: "lg10", code: "3900", name: "Opening balance difference", nature: "Capital", groupName: "Capital Account", openingBalance: 0, openingSide: "Cr", currentBalance: 0, currentSide: "Cr", builtIn: true },
+  { id: "lg11", code: "4000", name: "OPD consultation income", nature: "Income", groupName: "Clinical & Hospital Income", openingBalance: 4491.86, openingSide: "Cr", currentBalance: 4491.86, currentSide: "Cr", builtIn: true },
+  { id: "lg12", code: "4100", name: "IPD room & nursing income", nature: "Income", groupName: "Clinical & Hospital Income", openingBalance: 0, openingSide: "Cr", currentBalance: 0, currentSide: "Cr", builtIn: true },
+  { id: "lg13", code: "4200", name: "Laboratory & diagnostics income", nature: "Income", groupName: "Clinical & Hospital Income", openingBalance: 0, openingSide: "Cr", currentBalance: 0, currentSide: "Cr", builtIn: true },
+  { id: "lg14", code: "4300", name: "Pharmacy counter sales", nature: "Income", groupName: "Pharmacy Sales", openingBalance: 0, openingSide: "Cr", currentBalance: 0, currentSide: "Cr", builtIn: true },
+  { id: "lg15", code: "5000", name: "Salaries & wages", nature: "Expenses", groupName: "Direct Hospital Expenses", openingBalance: 0, openingSide: "Dr", currentBalance: 0, currentSide: "Dr", builtIn: true },
+  { id: "lg16", code: "5010", name: "Rent & lease", nature: "Expenses", groupName: "Indirect Admin & Utilities", openingBalance: 0, openingSide: "Dr", currentBalance: 0, currentSide: "Dr", builtIn: true },
+  { id: "lg17", code: "5020", name: "Doctor visiting fees", nature: "Expenses", groupName: "Direct Hospital Expenses", openingBalance: 0, openingSide: "Dr", currentBalance: 0, currentSide: "Dr", builtIn: true },
+  { id: "lg18", code: "5100", name: "Electricity & utilities", nature: "Expenses", groupName: "Indirect Admin & Utilities", openingBalance: 0, openingSide: "Dr", currentBalance: 0, currentSide: "Dr", builtIn: true },
+  { id: "lg19", code: "5200", name: "Equipment AMC & maintenance", nature: "Expenses", groupName: "Indirect Admin & Utilities", openingBalance: 0, openingSide: "Dr", currentBalance: 0, currentSide: "Dr", builtIn: true },
+];
+
+export const BILLING_REPORTS_CATALOG: BillingReportDef[] = [
+  // Billing & collections (11)
+  { id: "bill-register", title: "Bill register", category: "Billing & collections", overviewGroup: "COLLECTIONS", description: "All patient bills, taxes, discounts & net payable." },
+  { id: "daily-collection", title: "Daily collection", category: "Billing & collections", overviewGroup: "COLLECTIONS", description: "Receipt register of cash, UPI & card collections." },
+  { id: "payment-mode", title: "Payment-mode collection", category: "Billing & collections", overviewGroup: "COLLECTIONS", description: "Collections broken down by Cash, UPI, Card & Cheque." },
+  { id: "cashier-collection", title: "Cashier-wise collection", category: "Billing & collections", overviewGroup: "COLLECTIONS", description: "Counter collection grouped by logged-in staff." },
+  { id: "service-billing", title: "Service-wise billing", category: "Billing & collections", description: "Revenue split by consultation, lab, procedure & pharmacy." },
+  { id: "department-billing", title: "Department / source-wise billing", category: "Billing & collections", description: "OPD, IPD, Laboratory and Pharmacy contribution." },
+  { id: "discount-report", title: "Discount report", category: "Billing & collections", overviewGroup: "COLLECTIONS", description: "Line & bill-level discounts with reason audit." },
+  { id: "refund-report", title: "Refund report", category: "Billing & collections", overviewGroup: "COLLECTIONS", description: "Patient refunds issued and pending approvals." },
+  { id: "outstanding-ageing", title: "Outstanding & ageing", category: "Billing & collections", overviewGroup: "COLLECTIONS", description: "Unpaid patient dues aged 0–30, 31–60 & 60+ days." },
+  { id: "ipd-advance-ledger", title: "IPD advance ledger", category: "Billing & collections", description: "In-patient advances, room charges & final balances." },
+  { id: "counter-close", title: "Counter close report", category: "Billing & collections", overviewGroup: "COLLECTIONS", description: "Cashier shift close history and verified totals." },
+  // Sales & purchase (3)
+  { id: "sales-register", title: "Sales register", category: "Sales & purchase", description: "Counter & pharmacy sale invoices with GST." },
+  { id: "sale-return-register", title: "Sale return register", category: "Sales & purchase", description: "Credit notes & returned counter sales." },
+  { id: "purchase-return-register", title: "Purchase return register", category: "Sales & purchase", description: "Debit notes & stock returned to suppliers." },
+  // Parties (2)
+  { id: "customer-balances", title: "Customer (patient) balances", category: "Parties", description: "Patients with receivable balance or advance held." },
+  { id: "supplier-balances", title: "Supplier balances", category: "Parties", description: "Vendor payables and credit terms." },
+  // Cash & bank (2)
+  { id: "cash-book", title: "Cash book", category: "Cash & bank", description: "Cash in hand receipts, expenses & contra deposits." },
+  { id: "bank-book", title: "Bank book", category: "Cash & bank", description: "Bank & digital UPI/card inflows and supplier payouts." },
+  // Pharmacy & stock (10)
+  { id: "pharmacy-sales", title: "Pharmacy sales register", category: "Pharmacy & stock", description: "Medicines sold at pharmacy & ward issues." },
+  { id: "item-margin", title: "Item-wise margin", category: "Pharmacy & stock", description: "Landing cost vs MRP margin by medicine." },
+  { id: "bill-margin", title: "Bill-wise margin", category: "Pharmacy & stock", description: "Profitability per counter invoice." },
+  { id: "medicine-sales", title: "Medicine-wise sales", category: "Pharmacy & stock", description: "Top-moving medicines by quantity & value." },
+  { id: "stock-valuation", title: "Stock valuation", category: "Pharmacy & stock", description: "Closing stock value at cost across batches." },
+  { id: "expiry-stock", title: "Near-expiry & expired stock", category: "Pharmacy & stock", description: "Batches expiring within 90 days." },
+  { id: "low-stock-reorder", title: "Low stock / reorder list", category: "Pharmacy & stock", description: "Medicines at or below reorder threshold." },
+  { id: "purchase-register", title: "Purchase register", category: "Pharmacy & stock", description: "Supplier purchase bills with taxable & GST input." },
+  { id: "supplier-purchases", title: "Supplier-wise purchases", category: "Pharmacy & stock", description: "Purchase volume grouped by distributor." },
+  { id: "stock-movement", title: "Stock movement", category: "Pharmacy & stock", description: "Opening, inward, outward & closing balance per item." },
+  // Inventory (2)
+  { id: "stock-by-store", title: "Stock by store", category: "Inventory", description: "Main pharmacy, OT store & ward nursing stock." },
+  { id: "stock-transfer-register", title: "Stock transfer register", category: "Inventory", description: "Inter-store & ward indent stock transfers." },
+  // GST (7)
+  { id: "gstr1-rate", title: "GSTR-1 by rate", category: "GST", overviewGroup: "GST", description: "Outward taxable supplies grouped by GST slab." },
+  { id: "hsn-sac", title: "HSN / SAC summary", category: "GST", overviewGroup: "GST", description: "Taxable value & tax by HSN/SAC code." },
+  { id: "gstr3b", title: "GSTR-3B summary", category: "GST", overviewGroup: "GST", description: "Monthly outward liability vs input tax credit." },
+  { id: "exempt-sales", title: "Non-GST / exempt sales", category: "GST", description: "Healthcare consultation & exempt lab revenue." },
+  { id: "pharmacy-gst", title: "Pharmacy GST summary (sales)", category: "GST", description: "Output GST across 5%, 12%, 18% pharmacy items." },
+  { id: "purchase-gst", title: "Purchase GST (input) summary", category: "GST", description: "Eligible ITC claimed from supplier invoices." },
+  { id: "hsn-pharmacy", title: "HSN summary (pharmacy sales)", category: "GST", description: "HSN breakup of retail medicine invoices." },
+  // Accounts & GST (7)
+  { id: "expense-register", title: "Expense register", category: "Accounts & GST", description: "Hospital overheads by category and payment account." },
+  { id: "day-book", title: "Day book", category: "Accounts & GST", overviewGroup: "BOOKS", description: "Chronological journal & voucher register." },
+  { id: "trial-balance", title: "Trial balance", category: "Accounts & GST", overviewGroup: "BOOKS", description: "All ledgers with closing debit & credit totals." },
+  { id: "profit-loss", title: "Profit & loss", category: "Accounts & GST", overviewGroup: "BOOKS", description: "Operating income minus hospital expenses." },
+  { id: "balance-sheet", title: "Balance sheet", category: "Accounts & GST", overviewGroup: "BOOKS", description: "Assets, liabilities & capital position." },
+  { id: "gst-summary", title: "GST summary", category: "Accounts & GST", overviewGroup: "GST", description: "Output GST, Input Credit & Net GST payable." },
+  { id: "ledger-book", title: "Ledger", category: "Accounts & GST", overviewGroup: "BOOKS", description: "Account statement and running Dr/Cr balances." },
+];

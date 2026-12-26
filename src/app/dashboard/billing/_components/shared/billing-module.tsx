@@ -7,7 +7,10 @@ import { BillingDashboardTab } from "../dashboard/billing-dashboard-tab";
 import { MoneyInOutTabView } from "../form/money-inout-tab";
 import { NewBillTab } from "../form/new-bill-tab";
 import { MoreBillingViews } from "../list/bills-views";
+import { SalesPurchaseStockViews } from "../list/sales-purchase-views";
 import { TodayTab } from "../list/today-tab";
+import { BillingReportsTab } from "../reports/billing-reports-tab";
+import { BillingSetupTab } from "../setup/billing-setup-tab";
 import { BillingShell } from "./billing-shell";
 
 export function BillingModule() {
@@ -48,10 +51,22 @@ export function BillingModule() {
           onChangeTab={setMoneyTab}
           onToast={showToast}
         />
-      ) : (
+      ) : screen === "reports" ? (
+        <BillingReportsTab />
+      ) : screen === "setup" ? (
+        <BillingSetupTab onToast={showToast} />
+      ) : screen === "all-bills" ||
+        screen === "ipd-billing" ||
+        screen === "outstanding" ? (
         <MoreBillingViews
           screen={screen}
           onOpenNewBill={() => setScreen("new-bill")}
+          onToast={showToast}
+        />
+      ) : (
+        <SalesPurchaseStockViews
+          screen={screen}
+          onSelectScreen={setScreen}
           onToast={showToast}
         />
       )}

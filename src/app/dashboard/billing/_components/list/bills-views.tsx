@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { BedDouble, CheckCircle2, ExternalLink, Receipt, Users } from "lucide-react";
+import { BedDouble, CheckCircle2, ExternalLink, Users } from "lucide-react";
 import { AppTable, type AppTableColumn } from "@/components/data-table/app-table";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -18,10 +18,7 @@ export function MoreBillingViews({
   onOpenNewBill,
   onToast,
 }: {
-  screen: Extract<
-    BillingScreenId,
-    "all-bills" | "ipd-billing" | "outstanding" | "reports" | "setup" | "sales-purchase"
-  >;
+  screen: Extract<BillingScreenId, "all-bills" | "ipd-billing" | "outstanding">;
   onOpenNewBill: () => void;
   onToast: (msg: string) => void;
 }) {
@@ -157,84 +154,54 @@ export function MoreBillingViews({
     );
   }
 
-  if (screen === "outstanding") {
-    const cols: AppTableColumn<PatientRecord>[] = [
-      { key: "patient", header: "Patient", render: (p) => <span className="font-bold">{p.fullName}</span> },
-      { key: "uhid", header: "UHID", render: (p) => p.uhid },
-      { key: "mobile", header: "Mobile", render: (p) => p.mobile },
-      {
-        key: "due",
-        header: "Balance Due",
-        render: (p) => (
-          <span className="font-bold text-[var(--fy-rose)]">{money(p.balanceDue)}</span>
-        ),
-      },
-      {
-        key: "settle",
-        header: "Action",
-        align: "right",
-        render: (p) => (
-          <Button
-            size="sm"
-            onClick={() => {
-              recordPatientReceipt({
-                patientId: p.id,
-                amount: p.balanceDue,
-                mode: "Cash",
-                forCategory: "Dues settlement",
-              });
-              onToast(`Settled ${money(p.balanceDue)} for ${p.fullName}`);
-            }}
-          >
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            <span>Collect full due</span>
-          </Button>
-        ),
-      },
-    ];
-    return (
-      <div className="mx-auto max-w-[1440px] space-y-5">
-        <PageHeader
-          title="Outstanding patient dues"
-          subtitle="Customers with unpaid OPD, Lab, or general bills"
-        />
-        <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)]">
-          <AppTable
-            data={duesPatients}
-            columns={cols}
-            rowKey={(p) => p.id}
-            emptyIcon={<Users className="h-7 w-7 opacity-40" />}
-            emptyMessage="Zero outstanding patient dues."
-          />
-        </div>
-      </div>
-    );
-  }
-
+  const cols: AppTableColumn<PatientRecord>[] = [
+    { key: "patient", header: "Patient", render: (p) => <span className="font-bold">{p.fullName}</span> },
+    { key: "uhid", header: "UHID", render: (p) => p.uhid },
+    { key: "mobile", header: "Mobile", render: (p) => p.mobile },
+    {
+      key: "due",
+      header: "Balance Due",
+      render: (p) => (
+        <span className="font-bold text-[var(--fy-rose)]">{money(p.balanceDue)}</span>
+      ),
+    },
+    {
+      key: "settle",
+      header: "Action",
+      align: "right",
+      render: (p) => (
+        <Button
+          size="sm"
+          onClick={() => {
+            recordPatientReceipt({
+              patientId: p.id,
+              amount: p.balanceDue,
+              mode: "Cash",
+              forCategory: "Dues settlement",
+            });
+            onToast(`Settled ${money(p.balanceDue)} for ${p.fullName}`);
+          }}
+        >
+          <CheckCircle2 className="h-3.5 w-3.5" />
+          <span>Collect full due</span>
+        </Button>
+      ),
+    },
+  ];
   return (
     <div className="mx-auto max-w-[1440px] space-y-5">
       <PageHeader
-        title={
-          screen === "reports"
-            ? "Accounts Reports"
-            : screen === "setup"
-            ? "Accounts Setup"
-            : "Sales & purchase"
-        }
-        subtitle="Ready to inspect and wire next in your Billing & Accounts rollout"
+        title="Outstanding patient dues"
+        subtitle="Customers with unpaid OPD, Lab, or general bills"
       />
-      <div className="rounded-[20px] bg-card p-8 text-center shadow-[var(--fy-shadow)]">
-        <Receipt className="mx-auto h-10 w-10 text-[var(--fy-mark)] opacity-70" />
-        <h3 className="mt-3 text-base font-bold text-foreground">
-          {screen === "sales-purchase"
-            ? "Sales, Purchase & Inventory Valuation"
-            : screen === "reports"
-            ? "Trial Balance, P&L, Day Book & GST Reports"
-            : "Ledgers, Tax Slabs & Cost Centers"}
-        </h3>
-        <p className="mx-auto mt-1 max-w-md text-xs text-muted-foreground">
-          This secondary Billing screen will be expanded next right after you review Dashboard, Today, New Bill, Money In/Out, IPD Billing &amp; Outstanding.
-        </p>
+      <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)]">
+        <AppTable
+          data={duesPatients}
+          columns={cols}
+          rowKey={(p) => p.id}
+          emptyIcon={<Users className="h-7 w-7 opacity-40" />}
+          emptyMessage="Zero outstanding patient dues."
+        />
       </div>
     </div>
   );

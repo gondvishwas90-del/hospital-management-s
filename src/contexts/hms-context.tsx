@@ -14,11 +14,14 @@ import {
 } from "@/lib/config/hospital-config";
 import { DOCTORS_MASTER } from "@/lib/constants/hms-constants";
 import {
+  ACCOUNTS_LEDGERS_SEED,
   INITIAL_ACCOUNTS_LEDGER,
   INITIAL_BILLS_SEED,
+  INITIAL_COUNTER_CLOSINGS,
   INITIAL_EXPENSES_SEED,
   INITIAL_NURSES,
   INITIAL_PATIENTS,
+  INITIAL_PURCHASES_SEED,
   INITIAL_RECEIPTS_SEED,
   INITIAL_VOUCHERS_SEED,
   INITIAL_WARD_PATIENTS,
@@ -30,6 +33,8 @@ import { DISPLAY_DATE, TODAY_ISO } from "@/lib/date-utils";
 import { formatToken, formatUhid, makeInitials } from "@/lib/utils";
 import type {
   AccountExpenseRecord,
+  AccountLedgerItem,
+  AccountNature,
   AccountReceiptRecord,
   AccountsLedgerAccount,
   AccountVoucherRecord,
@@ -38,6 +43,7 @@ import type {
   BillLineItem,
   BillingPaymentMode,
   ConsultationRecord,
+  CounterClosingRecord,
   DischargeSummaryData,
   EncounterStatus,
   IpdAdmissionRequest,
@@ -53,6 +59,7 @@ import type {
   PaymentMode,
   PrescriptionRoute,
   PrescriptionTemplate,
+  PurchaseInvoiceRecord,
   SupplierPayableRecord,
   ThemeMode,
   UrgencyLevel,
@@ -323,6 +330,26 @@ interface HmsContextValue {
     lines: Array<{ ledger: string; debit: number; credit: number }>;
     narration: string;
   }) => void;
+  purchases: PurchaseInvoiceRecord[];
+  accountLedgers: AccountLedgerItem[];
+  counterClosings: CounterClosingRecord[];
+  recordPurchaseInvoice: (input: {
+    supplierId: string;
+    invoiceNumber: string;
+    itemsCount: number;
+    taxableValue: number;
+    gstAmount: number;
+    paymentType: "Credit" | "Cash" | "Bank";
+  }) => PurchaseInvoiceRecord | null;
+  addCustomLedger: (input: {
+    code: string;
+    name: string;
+    nature: AccountNature;
+    groupName: string;
+    openingBalance: number;
+    openingSide: "Dr" | "Cr";
+  }) => AccountLedgerItem;
+  closeCashCounter: (note?: string) => CounterClosingRecord;
 }
 
 const HmsContext = createContext<HmsContextValue | null>(null);
@@ -359,6 +386,9 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
   const [suppliers, setSuppliers] = useState<SupplierPayableRecord[]>(SUPPLIER_PAYABLES_SEED);
   const [expenses, setExpenses] = useState<AccountExpenseRecord[]>(INITIAL_EXPENSES_SEED);
   const [vouchers, setVouchers] = useState<AccountVoucherRecord[]>(INITIAL_VOUCHERS_SEED);
+  const [purchases, setPurchases] = useState<PurchaseInvoiceRecord[]>(INITIAL_PURCHASES_SEED);
+  const [accountLedgers, setAccountLedgers] = useState<AccountLedgerItem[]>(ACCOUNTS_LEDGERS_SEED);
+  const [counterClosings, setCounterClosings] = useState<CounterClosingRecord[]>(INITIAL_COUNTER_CLOSINGS);
   const [cashInHand, setCashInHand] = useState(INITIAL_ACCOUNTS_LEDGER.cashInHand);
   const [bankBalance, setBankBalance] = useState(INITIAL_ACCOUNTS_LEDGER.bankBalance);
   const [nextUhidSeq, setNextUhidSeq] = useState(88);
@@ -1642,6 +1672,104 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
     []
   );
 
+  const recordPurchaseInvoice = useCallback(
+    (input: {
+      supplierId: string;
+      invoiceNumber: string;
+      itemsCount: number;
+      taxableValue: number;
+      gstAmount: number;
+      paymentType: "Credit" | "Cash" | "Bank";
+    }): PurchaseInvoiceRecord | null => {
+      const sup = suppliers.find((s) => s.id === input.supplierId);
+      if (!sup) return null;
+      const netTotal = input.taxableValue + input.gstAmount;
+      const created: PurchaseInvoiceRecord = {
+        id: `pur_${Date.now()}`,
+        purchaseNumber: `PUR2026-${String(purchases.length + 44).padStart(5, "0")}`,
+        date: TODAY_ISO,
+        supplierId: sup.id,
+        supplierName: sup.name,
+        invoiceNumber: input.invoiceNumber.trim() || "INV-NEW",
+        itemsCount: input.itemsCount,
+        taxableValue: input.taxableValue,
+        gstAmount: input.gstAmount,
+        netTotal,
+        paymentType: input.paymentType,
+      };
+      setPurchases((prev) => [created, ...prev]);
+      if (input.paymentType === "Credit") {
+        setSuppliers((prev) =>
+          prev.map((s) =>
+            s.id === sup.id ? { ...s, payableAmount: s.payableAmount + netTotal } : s
+          )
+        );
+      } else if (input.paymentType === "Cash") {
+        setCashInHand((c) => Math.max(0, c - netTotal));
+      } else {
+        setBankBalance((b) => Math.max(0, b - netTotal));
+      }
+      return created;
+    },
+    [purchases.length, suppliers]
+  );
+
+  const addCustomLedger = useCallback(
+    (input: {
+      code: string;
+      name: string;
+      nature: AccountNature;
+      groupName: string;
+      openingBalance: number;
+      openingSide: "Dr" | "Cr";
+    }): AccountLedgerItem => {
+      const item: AccountLedgerItem = {
+        id: `lg_${Date.now()}`,
+        code: input.code.trim(),
+        name: input.name.trim(),
+        nature: input.nature,
+        groupName: input.groupName.trim(),
+        openingBalance: input.openingBalance,
+        openingSide: input.openingSide,
+        currentBalance: input.openingBalance,
+        currentSide: input.openingSide,
+        builtIn: false,
+      };
+      setAccountLedgers((prev) => [...prev, item]);
+      return item;
+    },
+    []
+  );
+
+  const closeCashCounter = useCallback(
+    (note?: string): CounterClosingRecord => {
+      const todayRc = receipts.filter((r) => r.date === TODAY_ISO && r.kind === "patient");
+      const cash = todayRc
+        .filter((r) => r.mode === "Cash")
+        .reduce((s, r) => s + r.amount, 0);
+      const digital = todayRc
+        .filter((r) => r.mode !== "Cash")
+        .reduce((s, r) => s + r.amount, 0);
+      const closedAt = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+      const rec: CounterClosingRecord = {
+        id: `cls_${Date.now()}`,
+        closedAt,
+        cashCollected: cash,
+        digitalCollected: digital,
+        totalCollected: cash + digital,
+        receiptCount: todayRc.length,
+        closedBy: config.adminName,
+        note: note?.trim() || undefined,
+      };
+      setCounterClosings((prev) => [rec, ...prev]);
+      return rec;
+    },
+    [config.adminName, config.currencyLocale, receipts]
+  );
+
   const { collectionToday, receiptCountToday } = useMemo(() => {
     const paidList = encounters.filter((e) => e.paid && e.status !== "cancelled");
     const todayPatientReceipts = receipts.filter(
@@ -1760,6 +1888,12 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
         recordExpense,
         recordContraEntry,
         recordJournalEntry,
+        purchases,
+        accountLedgers,
+        counterClosings,
+        recordPurchaseInvoice,
+        addCustomLedger,
+        closeCashCounter,
       }}
     >
       {children}
