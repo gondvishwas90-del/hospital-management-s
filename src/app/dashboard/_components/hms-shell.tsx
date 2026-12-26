@@ -3,7 +3,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, MotionConfig, useAnimate, useReducedMotion } from "motion/react";
+import { motion, MotionConfig, useAnimate, useReducedMotion } from "motion/react";
 import {
   AlertTriangle,
   Archive,
