@@ -20,7 +20,6 @@ import {
   CloudCheck,
   Compass,
   Ellipsis,
-  Flag,
   FlaskConical,
   Headset,
   HeartPulse,
@@ -378,34 +377,6 @@ export function HmsShell({
           </nav>
         ))}
       </div>
-
-      {/* Bottom Fernly Swirl Card */}
-      {(showNavText || isMobile) && (
-        <div className="fy-swirl mx-4 mt-4 rounded-[20px] px-4 pb-4 pt-[18px]">
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-[#eef6f1] text-[#071a10]">
-            <Flag className="h-3.5 w-3.5" strokeWidth={2} />
-          </span>
-          <p className="mt-3 text-[17px] font-semibold leading-[1.2] tracking-[-0.02em]">
-            Setup 12/12 Complete
-          </p>
-          <p className="mt-1.5 text-xs text-[#b9d4c3]">
-            4/25 IPD beds occupied · 67 alerts
-          </p>
-          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[rgb(238_246_241/0.18)]">
-            <div className="h-full w-full rounded-full bg-[#eef6f1]" />
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              if (isMobile) setMobileMenuOpen(false);
-              setChecklistOpen(true);
-            }}
-            className="mt-4 block w-full rounded-full bg-[var(--fy-800)] p-2.5 text-center text-[13px] font-semibold text-[#f2f8f4] transition-colors hover:bg-[var(--fy-700)]"
-          >
-            {translate(locale, "setup.button")}
-          </button>
-        </div>
-      )}
     </div>
   );
 
