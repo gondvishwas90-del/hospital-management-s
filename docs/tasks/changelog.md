@@ -1,5 +1,9 @@
 # HMS Changelog
 
+## 2026-12-28 — Diagonal Workspace Wipe & Screen Enter Transitions
+- **Diagonal Wipe Transition (`src/components/providers/workspace-wipe-transition.tsx`, `src/components/providers/app-providers.tsx`)**: Added global `WorkspaceWipeTransition` matching the reference sweep curtain (`#002429` deep teal gradient, angled leading edge, centered `#00BCD5` / `#B3F6FF` icon badge, title, `"Opening…"` subtitle, and progress bar) when opening `/dashboard/pharmacy`, `/dashboard/billing`, `/dashboard/laboratory`, `/dashboard/preferences`, and `/dashboard/setup`, plus a crisp diagonal wipe-out transition when returning to `/dashboard`. Respects `reducedMotion`.
+- **Workspace Screen Enter Transitions (`src/components/shared/module-workspace-shell.tsx`, `src/app/dashboard/billing/_components/shared/billing-shell.tsx`)**: Added smooth vertical fade/slide (`opacity: 0, y: 10` → `1, 0`) keyed by `activeScreen` across Pharmacy, Laboratory, Settings (`preferences`), and Billing workspaces (disabled automatically when `reducedMotion` is enabled).
+
 ## 2026-12-28 — Global Palette 2 Integration (`#00BCD5`, `#B3F6FF`, `#EAF8FF`, `#002429`)
 - Applied user-selected **Palette 2** across Light Mode, Dark Mode, Hero gradients, Primary buttons, Soft highlights/badges, OG/Twitter share image, and all 11 HMS modules:
   - `#00BCD5` (`--fy-a` Aqua Cyan default accent in `globals.css`, `hospital-config.ts`, `hms-context.tsx`, `preferences-defaults.ts`, and `preferences-context.tsx`).

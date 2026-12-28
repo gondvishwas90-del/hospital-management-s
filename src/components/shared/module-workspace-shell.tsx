@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import {
   ArrowLeft,
   ChevronDown,
@@ -32,6 +33,8 @@ interface ModuleWorkspaceShellProps<T extends string> {
   brandIcon: React.ReactNode;
   navItems: WorkspaceNavItem<T>[];
   moreItems?: WorkspaceNavItem<T>[];
+  defaultMoreOpen?: boolean;
+  searchPlaceholder?: string;
   activeScreen: T;
   onSelectScreen: (id: T) => void;
   autoCollapseOnScreens?: T[];
@@ -47,6 +50,8 @@ export function ModuleWorkspaceShell<T extends string>({
   brandIcon,
   navItems,
   moreItems,
+  defaultMoreOpen = false,
+  searchPlaceholder = "Find a screen...",
   activeScreen,
   onSelectScreen,
   autoCollapseOnScreens = [],
@@ -60,7 +65,7 @@ export function ModuleWorkspaceShell<T extends string>({
       effectivePrefs.layout.sidebarBehavior === "collapsed" ||
       effectivePrefs.layout.navStyle === "icon-only"
   );
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(defaultMoreOpen);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [navSearch, setNavSearch] = useState("");
   const widthMap = {
@@ -146,7 +151,7 @@ export function ModuleWorkspaceShell<T extends string>({
                     type="text"
                     value={navSearch}
                     onChange={(e) => setNavSearch(e.target.value)}
-                    placeholder="Find a screen..."
+                    placeholder={searchPlaceholder}
                     className="w-full bg-transparent text-xs text-foreground outline-none placeholder:text-[var(--fy-faint)]"
                   />
                 </div>
@@ -229,9 +234,18 @@ export function ModuleWorkspaceShell<T extends string>({
             <div className="mt-4 space-y-2 border-t border-border px-4 pt-3">
               {!collapsed && (
                 <div className="flex items-center gap-2.5 text-xs">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#b3f6ff] font-bold text-[#002429]">
-                    {makeInitials(config.adminName)}
-                  </div>
+                  {effectivePrefs.profile.avatarDataUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={effectivePrefs.profile.avatarDataUrl}
+                      alt={config.adminName}
+                      className="h-8 w-8 rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#b3f6ff] font-bold text-[#002429]">
+                      {makeInitials(config.adminName)}
+                    </div>
+                  )}
                   <div className="min-w-0">
                     <div className="truncate font-semibold text-foreground">
                       {config.adminName}
@@ -277,8 +291,8 @@ export function ModuleWorkspaceShell<T extends string>({
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <nav className="mt-4 flex-1 space-y-1">
-                {navItems.map((item) => {
+              <nav className="fy-scroll mt-4 flex-1 space-y-1 overflow-y-auto">
+                {[...navItems, ...(moreItems ?? [])].map((item) => {
                   const Icon = item.icon;
                   const active = activeScreen === item.id;
                   return (
@@ -357,7 +371,18 @@ export function ModuleWorkspaceShell<T extends string>({
           </header>
 
           <main className="fy-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-[26px] bg-muted p-4 sm:p-6">
-            {children}
+            {effectivePrefs.accessibility.reducedMotion ? (
+              children
+            ) : (
+              <motion.div
+                key={activeScreen}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+              >
+                {children}
+              </motion.div>
+            )}
           </main>
         </div>
       </div>

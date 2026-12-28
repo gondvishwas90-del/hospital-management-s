@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { motion } from "motion/react";
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -357,7 +358,18 @@ export function BillingShell({
           </div>
 
           <main className="fy-scroll min-w-0 flex-1 rounded-[22px] bg-muted px-3 pb-10 pt-5 sm:rounded-[26px] sm:px-6 lg:min-h-0 lg:overflow-y-auto">
-            {children}
+            {effectivePrefs.accessibility.reducedMotion ? (
+              children
+            ) : (
+              <motion.div
+                key={activeScreen}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: "easeOut" }}
+              >
+                {children}
+              </motion.div>
+            )}
           </main>
         </div>
       </div>
