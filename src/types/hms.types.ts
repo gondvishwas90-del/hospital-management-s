@@ -209,12 +209,33 @@ export interface MedicineMasterItem {
   reorderLevel: number;
 }
 
+export interface LabTestParameterDef {
+  key: string;
+  label: string;
+  unit: string;
+  referenceRange: string;
+  minNormal?: number;
+  maxNormal?: number;
+  minCritical?: number;
+  maxCritical?: number;
+}
+
 export interface LabTestMasterItem {
   id: string;
   name: string;
   category: string;
   sampleType: string;
   price: number;
+  parameters?: LabTestParameterDef[];
+}
+
+export interface LabResultValue {
+  key: string;
+  label: string;
+  value: string;
+  unit: string;
+  referenceRange: string;
+  flag: "Normal" | "Low" | "High" | "Critical";
 }
 
 export interface LabOrderRecord {
@@ -228,9 +249,39 @@ export interface LabOrderRecord {
   doctorName: string;
   testId: string;
   testName: string;
+  category?: string;
+  sampleType?: string;
+  sampleBarcode?: string;
   urgency: UrgencyLevel;
-  status: "Ordered" | "Sample Received" | "Verified";
+  status: "Ordered" | "Sample Received" | "Result Entered" | "Verified";
   orderedAt: string;
+  sampleReceivedAt?: string;
+  results?: LabResultValue[];
+  resultEnteredBy?: string;
+  resultEnteredAt?: string;
+  verifiedBy?: string;
+  verifiedAt?: string;
+  hasCritical?: boolean;
+  criticalInformedTo?: string;
+  criticalInformedAt?: string;
+  notes?: string;
+}
+
+export interface HospitalDepartmentItem {
+  id: string;
+  name: string;
+  code: string;
+  headDoctor: string;
+  active: boolean;
+}
+
+export interface StaffUserRecord {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  department: string;
+  active: boolean;
 }
 
 export interface IpdAdmissionRequest {

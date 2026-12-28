@@ -14,6 +14,7 @@ export function useDashboardSummary() {
     encounters,
     pharmacyRxQueue,
     pharmacyInventory,
+    labOrders,
     collectionToday,
     receiptCountToday,
   } = useHms();
@@ -24,6 +25,9 @@ export function useDashboardSummary() {
   const lowStockMedicinesCount = pharmacyInventory.filter(
     (m) => m.stock <= m.reorderLevel
   ).length;
+  const pendingLabOrdersCount = labOrders.filter(
+    (o) => o.status !== "Verified"
+  ).length;
 
   const summary = useMemo(
     () =>
@@ -32,6 +36,7 @@ export function useDashboardSummary() {
         encounters,
         pendingPharmacyRxCount,
         lowStockMedicinesCount,
+        pendingLabOrdersCount,
         collectionToday,
         receiptCountToday,
         currencySymbol: config.currencySymbol,
@@ -42,6 +47,7 @@ export function useDashboardSummary() {
       encounters,
       lowStockMedicinesCount,
       patients,
+      pendingLabOrdersCount,
       pendingPharmacyRxCount,
       receiptCountToday,
     ]

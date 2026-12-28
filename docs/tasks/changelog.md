@@ -1,5 +1,10 @@
 # HMS Changelog
 
+## 2026-12-28 — Laboratory, Hospital Reports & Setup Modules Completed (100% Core Modules Done)
+- **Laboratory (`/dashboard/laboratory`)**: Seeded 19 `INITIAL_LAB_ORDERS_SEED` orders (3 `Ordered` samples to receive, 9 `Sample Received` pending result entry, 7 `Result Entered` including 2 `Critical` alerts awaiting verification) + parameterized reference bounds (`evaluateLabFlag`) synced with Doctor investigations and Dashboard `Pending lab orders` KPI.
+- **Reports (`/dashboard/reports`)**: Added `src/features/reports/` and 6 operational MIS tabs (`Overview`, `OPD & Doctors`, `IPD Occupancy`, `Lab & Pharmacy`, `Revenue & Dues`, `Audit Log`) with CSV export and print support.
+- **Setup (`/dashboard/setup`)**: Added `src/features/setup/` and 8 live configuration tabs editing `HospitalConfig` (`hospitalName`, prefixes, currency, OPD hours), `Departments`, `Doctors & Fees`, `Wards & Beds`, `Rx & Lab Masters`, `Users & Roles`, and `Theme & Language` in real time.
+
 ## 2026-12-26 — Agentation Dev Feedback & MCP Setup
 - Installed `agentation` (`devDependencies`) and wired `<Agentation endpoint="http://localhost:4747" />` (rendered only when `process.env.NODE_ENV === "development"`) inside `src/components/providers/app-providers.tsx`.
 - Registered `agentation` MCP server (`cmd /c npx -y agentation-mcp server`) in `C:\Users\User\.gemini\config\mcp_config.json` and ran `npx -y agentation-mcp doctor`.

@@ -9,7 +9,9 @@ import type {
   BillingServiceItem,
   ClinicalNoteTemplate,
   CounterClosingRecord,
+  HospitalDepartmentItem,
   IpdWardDefinition,
+  LabOrderRecord,
   LabTestMasterItem,
   LowStockMedicine,
   MedicineMasterItem,
@@ -21,6 +23,7 @@ import type {
   PharmacyRxQueueItem,
   PrescriptionTemplate,
   PurchaseInvoiceRecord,
+  StaffUserRecord,
   SupplierPayableRecord,
   WardPatientRecord,
 } from "@/types/hms.types";
@@ -166,15 +169,101 @@ export const MEDICINES_MASTER: MedicineMasterItem[] = [
 ];
 
 export const LAB_TESTS_MASTER: LabTestMasterItem[] = [
-  { id: "lab1", name: "Complete Blood Count (CBC)", category: "Hematology", sampleType: "EDTA Blood", price: 350 },
-  { id: "lab2", name: "Dengue NS1 Antigen", category: "Serology", sampleType: "Serum", price: 650 },
-  { id: "lab3", name: "Urine Routine & Microscopy", category: "Clinical Pathology", sampleType: "Urine", price: 200 },
-  { id: "lab4", name: "Blood Sugar (Fasting / PP)", category: "Biochemistry", sampleType: "Fluoride Plasma", price: 180 },
-  { id: "lab5", name: "CRP (Quantitative)", category: "Immunology", sampleType: "Serum", price: 450 },
-  { id: "lab6", name: "Liver Function Test (LFT)", category: "Biochemistry", sampleType: "Serum", price: 600 },
-  { id: "lab7", name: "Kidney Function Test (KFT)", category: "Biochemistry", sampleType: "Serum", price: 550 },
-  { id: "lab8", name: "Thyroid Profile (T3, T4, TSH)", category: "Endocrinology", sampleType: "Serum", price: 650 },
-  { id: "lab9", name: "Chest X-Ray PA", category: "Radiology", sampleType: "Imaging", price: 500 },
+  {
+    id: "lab1",
+    name: "Complete Blood Count (CBC)",
+    category: "Hematology",
+    sampleType: "EDTA Blood",
+    price: 350,
+    parameters: [
+      { key: "hb", label: "Hemoglobin", unit: "g/dL", referenceRange: "12.0 – 16.0", minNormal: 12, maxNormal: 16, minCritical: 7, maxCritical: 20 },
+      { key: "wbc", label: "Total WBC Count", unit: "/cumm", referenceRange: "4,000 – 11,000", minNormal: 4000, maxNormal: 11000, minCritical: 2000, maxCritical: 25000 },
+      { key: "plt", label: "Platelet Count", unit: "lakhs/cumm", referenceRange: "1.5 – 4.5", minNormal: 1.5, maxNormal: 4.5, minCritical: 0.5, maxCritical: 10 },
+    ],
+  },
+  {
+    id: "lab2",
+    name: "Dengue NS1 Antigen",
+    category: "Serology",
+    sampleType: "Serum",
+    price: 650,
+    parameters: [
+      { key: "ns1", label: "Dengue NS1 Qualitative", unit: "Result", referenceRange: "Non-Reactive" },
+    ],
+  },
+  {
+    id: "lab3",
+    name: "Urine Routine & Microscopy",
+    category: "Clinical Pathology",
+    sampleType: "Urine",
+    price: 200,
+    parameters: [
+      { key: "pus", label: "Pus Cells", unit: "/hpf", referenceRange: "0 – 5", minNormal: 0, maxNormal: 5 },
+      { key: "sugar", label: "Urine Sugar", unit: "Result", referenceRange: "Absent" },
+    ],
+  },
+  {
+    id: "lab4",
+    name: "Blood Sugar (Fasting / PP)",
+    category: "Biochemistry",
+    sampleType: "Fluoride Plasma",
+    price: 180,
+    parameters: [
+      { key: "fbs", label: "Fasting Glucose", unit: "mg/dL", referenceRange: "70 – 100", minNormal: 70, maxNormal: 100, minCritical: 45, maxCritical: 400 },
+    ],
+  },
+  {
+    id: "lab5",
+    name: "CRP (Quantitative)",
+    category: "Immunology",
+    sampleType: "Serum",
+    price: 450,
+    parameters: [
+      { key: "crp", label: "C-Reactive Protein", unit: "mg/L", referenceRange: "< 6.0", minNormal: 0, maxNormal: 6, maxCritical: 100 },
+    ],
+  },
+  {
+    id: "lab6",
+    name: "Liver Function Test (LFT)",
+    category: "Biochemistry",
+    sampleType: "Serum",
+    price: 600,
+    parameters: [
+      { key: "tbil", label: "Total Bilirubin", unit: "mg/dL", referenceRange: "0.2 – 1.2", minNormal: 0.2, maxNormal: 1.2, maxCritical: 12 },
+      { key: "sgpt", label: "SGPT (ALT)", unit: "U/L", referenceRange: "7 – 45", minNormal: 7, maxNormal: 45, maxCritical: 400 },
+    ],
+  },
+  {
+    id: "lab7",
+    name: "Kidney Function Test (KFT)",
+    category: "Biochemistry",
+    sampleType: "Serum",
+    price: 550,
+    parameters: [
+      { key: "creat", label: "Serum Creatinine", unit: "mg/dL", referenceRange: "0.7 – 1.3", minNormal: 0.7, maxNormal: 1.3, maxCritical: 5 },
+      { key: "urea", label: "Blood Urea", unit: "mg/dL", referenceRange: "15 – 40", minNormal: 15, maxNormal: 40 },
+    ],
+  },
+  {
+    id: "lab8",
+    name: "Thyroid Profile (T3, T4, TSH)",
+    category: "Endocrinology",
+    sampleType: "Serum",
+    price: 650,
+    parameters: [
+      { key: "tsh", label: "TSH", unit: "mIU/L", referenceRange: "0.4 – 4.2", minNormal: 0.4, maxNormal: 4.2 },
+    ],
+  },
+  {
+    id: "lab9",
+    name: "Chest X-Ray PA",
+    category: "Radiology",
+    sampleType: "Imaging",
+    price: 500,
+    parameters: [
+      { key: "impression", label: "Radiology Impression", unit: "Report", referenceRange: "Normal lung fields" },
+    ],
+  },
 ];
 
 export const RX_TEMPLATES_SEED: PrescriptionTemplate[] = [
@@ -870,3 +959,43 @@ export const INITIAL_PENDING_RX_SEED: PharmacyRxQueueItem[] = [
 ];
 
 export const INITIAL_PHARMACY_RETURNS: PharmacyReturnRecord[] = [];
+
+export const INITIAL_LAB_ORDERS_SEED: LabOrderRecord[] = [
+  { id: "lo_1", orderNumber: "LAB2026-00007", patientId: "p10", patientName: "mahesh", uhid: "HMS000087", doctorId: "d1", doctorName: "Dr. Anil Mehta", testId: "lab1", testName: "Complete Blood Count (CBC)", category: "Hematology", sampleType: "EDTA Blood", urgency: "Urgent", status: "Ordered", orderedAt: "24 Dec 2026" },
+  { id: "lo_2", orderNumber: "LAB2026-00008", patientId: "p9", patientName: "narendra", uhid: "HMS000086", doctorId: "d1", doctorName: "Dr. Anil Mehta", testId: "lab2", testName: "Dengue NS1 Antigen", category: "Serology", sampleType: "Serum", urgency: "STAT", status: "Ordered", orderedAt: "24 Dec 2026" },
+  { id: "lo_3", orderNumber: "LAB2026-00009", patientId: "p8", patientName: "Aniket Joshi", uhid: "HMS000085", doctorId: "d2", doctorName: "Dr. Priya Kulkarni", testId: "lab3", testName: "Urine Routine & Microscopy", category: "Clinical Pathology", sampleType: "Urine", urgency: "Routine", status: "Ordered", orderedAt: "24 Dec 2026" },
+  { id: "lo_4", orderNumber: "LAB2026-00010", patientId: "p5", patientName: "Ramesh Shinde", uhid: "HMS000082", doctorId: "d1", doctorName: "Dr. Anil Mehta", testId: "lab5", testName: "CRP (Quantitative)", category: "Immunology", sampleType: "Serum", sampleBarcode: "SMP-10010", sampleReceivedAt: "24 Dec 2026, 08:40 AM", urgency: "Urgent", status: "Sample Received", orderedAt: "24 Dec 2026" },
+  { id: "lo_5", orderNumber: "LAB2026-00011", patientId: "p1", patientName: "Amit Kale", uhid: "HMS000078", doctorId: "d1", doctorName: "Dr. Anil Mehta", testId: "lab1", testName: "Complete Blood Count (CBC)", category: "Hematology", sampleType: "EDTA Blood", sampleBarcode: "SMP-10011", sampleReceivedAt: "24 Dec 2026, 09:05 AM", urgency: "Urgent", status: "Sample Received", orderedAt: "24 Dec 2026" },
+  { id: "lo_6", orderNumber: "LAB2026-00012", patientId: "p4", patientName: "Sunita Deshpande", uhid: "HMS000081", doctorId: "d5", doctorName: "Dr. Kavita Joshi", testId: "lab4", testName: "Blood Sugar (Fasting / PP)", category: "Biochemistry", sampleType: "Fluoride Plasma", sampleBarcode: "SMP-10012", sampleReceivedAt: "24 Dec 2026, 09:15 AM", urgency: "Routine", status: "Sample Received", orderedAt: "24 Dec 2026" },
+  { id: "lo_7", orderNumber: "LAB2026-00013", patientId: "p3", patientName: "Vijay Pawar", uhid: "HMS000080", doctorId: "d3", doctorName: "Dr. Rahul Deshmukh", testId: "lab7", testName: "Kidney Function Test (KFT)", category: "Biochemistry", sampleType: "Serum", sampleBarcode: "SMP-10013", sampleReceivedAt: "24 Dec 2026, 09:20 AM", urgency: "Routine", status: "Sample Received", orderedAt: "24 Dec 2026" },
+  { id: "lo_8", orderNumber: "LAB2026-00014", patientId: "p2", patientName: "Meena Kulkarni", uhid: "HMS000079", doctorId: "d2", doctorName: "Dr. Priya Kulkarni", testId: "lab8", testName: "Thyroid Profile (T3, T4, TSH)", category: "Endocrinology", sampleType: "Serum", sampleBarcode: "SMP-10014", sampleReceivedAt: "24 Dec 2026, 09:25 AM", urgency: "Routine", status: "Sample Received", orderedAt: "24 Dec 2026" },
+  { id: "lo_9", orderNumber: "LAB2026-00015", patientId: "p7", patientName: "demo", uhid: "HMS000084", doctorId: "d7", doctorName: "Narendra", testId: "lab6", testName: "Liver Function Test (LFT)", category: "Biochemistry", sampleType: "Serum", sampleBarcode: "SMP-10015", sampleReceivedAt: "24 Dec 2026, 09:30 AM", urgency: "Routine", status: "Sample Received", orderedAt: "24 Dec 2026" },
+  { id: "lo_10", orderNumber: "LAB2026-00016", patientId: "p6", patientName: "naredra", uhid: "HMS000083", doctorId: "d1", doctorName: "Dr. Anil Mehta", testId: "lab4", testName: "Blood Sugar (Fasting / PP)", category: "Biochemistry", sampleType: "Fluoride Plasma", sampleBarcode: "SMP-10016", sampleReceivedAt: "24 Dec 2026, 09:42 AM", urgency: "Routine", status: "Sample Received", orderedAt: "24 Dec 2026" },
+  { id: "lo_11", orderNumber: "LAB2026-00017", patientId: "p8", patientName: "Aniket Joshi", uhid: "HMS000085", doctorId: "d1", doctorName: "Dr. Anil Mehta", testId: "lab5", testName: "CRP (Quantitative)", category: "Immunology", sampleType: "Serum", sampleBarcode: "SMP-10017", sampleReceivedAt: "24 Dec 2026, 09:50 AM", urgency: "Routine", status: "Sample Received", orderedAt: "24 Dec 2026" },
+  { id: "lo_12", orderNumber: "LAB2026-00018", patientId: "p1", patientName: "Amit Kale", uhid: "HMS000078", doctorId: "d4", doctorName: "Dr. Sneha Patil", testId: "lab9", testName: "Chest X-Ray PA", category: "Radiology", sampleType: "Imaging", sampleBarcode: "SMP-10018", sampleReceivedAt: "24 Dec 2026, 10:00 AM", urgency: "Routine", status: "Sample Received", orderedAt: "24 Dec 2026" },
+  { id: "lo_13", orderNumber: "LAB2026-00019", patientId: "p5", patientName: "Ramesh Shinde", uhid: "HMS000082", doctorId: "d1", doctorName: "Dr. Anil Mehta", testId: "lab1", testName: "Complete Blood Count (CBC)", category: "Hematology", sampleType: "EDTA Blood", sampleBarcode: "SMP-10019", sampleReceivedAt: "24 Dec 2026, 07:30 AM", urgency: "STAT", status: "Result Entered", orderedAt: "24 Dec 2026", hasCritical: true, resultEnteredBy: "Lab Tech", resultEnteredAt: "24 Dec 2026, 08:15 AM", results: [{ key: "hb", label: "Hemoglobin", value: "6.4", unit: "g/dL", referenceRange: "12.0 – 16.0", flag: "Critical" }, { key: "wbc", label: "Total WBC Count", value: "16400", unit: "/cumm", referenceRange: "4,000 – 11,000", flag: "High" }, { key: "plt", label: "Platelet Count", value: "0.45", unit: "lakhs/cumm", referenceRange: "1.5 – 4.5", flag: "Critical" }] },
+  { id: "lo_14", orderNumber: "LAB2026-00020", patientId: "p3", patientName: "Vijay Pawar", uhid: "HMS000080", doctorId: "d3", doctorName: "Dr. Rahul Deshmukh", testId: "lab4", testName: "Blood Sugar (Fasting / PP)", category: "Biochemistry", sampleType: "Fluoride Plasma", sampleBarcode: "SMP-10020", sampleReceivedAt: "24 Dec 2026, 07:45 AM", urgency: "Urgent", status: "Result Entered", orderedAt: "24 Dec 2026", hasCritical: true, resultEnteredBy: "Lab Tech", resultEnteredAt: "24 Dec 2026, 08:30 AM", results: [{ key: "fbs", label: "Fasting Glucose", value: "425", unit: "mg/dL", referenceRange: "70 – 100", flag: "Critical" }] },
+  { id: "lo_15", orderNumber: "LAB2026-00021", patientId: "p4", patientName: "Sunita Deshpande", uhid: "HMS000081", doctorId: "d5", doctorName: "Dr. Kavita Joshi", testId: "lab6", testName: "Liver Function Test (LFT)", category: "Biochemistry", sampleType: "Serum", sampleBarcode: "SMP-10021", sampleReceivedAt: "24 Dec 2026, 08:00 AM", urgency: "Routine", status: "Result Entered", orderedAt: "24 Dec 2026", resultEnteredBy: "Lab Tech", resultEnteredAt: "24 Dec 2026, 09:10 AM", results: [{ key: "tbil", label: "Total Bilirubin", value: "0.9", unit: "mg/dL", referenceRange: "0.2 – 1.2", flag: "Normal" }, { key: "sgpt", label: "SGPT (ALT)", value: "32", unit: "U/L", referenceRange: "7 – 45", flag: "Normal" }] },
+  { id: "lo_16", orderNumber: "LAB2026-00022", patientId: "p2", patientName: "Meena Kulkarni", uhid: "HMS000079", doctorId: "d2", doctorName: "Dr. Priya Kulkarni", testId: "lab3", testName: "Urine Routine & Microscopy", category: "Clinical Pathology", sampleType: "Urine", sampleBarcode: "SMP-10022", sampleReceivedAt: "24 Dec 2026, 08:10 AM", urgency: "Routine", status: "Result Entered", orderedAt: "24 Dec 2026", resultEnteredBy: "Lab Tech", resultEnteredAt: "24 Dec 2026, 09:20 AM", results: [{ key: "pus", label: "Pus Cells", value: "2", unit: "/hpf", referenceRange: "0 – 5", flag: "Normal" }, { key: "sugar", label: "Urine Sugar", value: "Absent", unit: "Result", referenceRange: "Absent", flag: "Normal" }] },
+  { id: "lo_17", orderNumber: "LAB2026-00023", patientId: "p9", patientName: "narendra", uhid: "HMS000086", doctorId: "d1", doctorName: "Dr. Anil Mehta", testId: "lab7", testName: "Kidney Function Test (KFT)", category: "Biochemistry", sampleType: "Serum", sampleBarcode: "SMP-10023", sampleReceivedAt: "24 Dec 2026, 08:15 AM", urgency: "Routine", status: "Result Entered", orderedAt: "24 Dec 2026", resultEnteredBy: "Lab Tech", resultEnteredAt: "24 Dec 2026, 09:35 AM", results: [{ key: "creat", label: "Serum Creatinine", value: "1.0", unit: "mg/dL", referenceRange: "0.7 – 1.3", flag: "Normal" }, { key: "urea", label: "Blood Urea", value: "26", unit: "mg/dL", referenceRange: "15 – 40", flag: "Normal" }] },
+  { id: "lo_18", orderNumber: "LAB2026-00024", patientId: "p6", patientName: "naredra", uhid: "HMS000083", doctorId: "d1", doctorName: "Dr. Anil Mehta", testId: "lab8", testName: "Thyroid Profile (T3, T4, TSH)", category: "Endocrinology", sampleType: "Serum", sampleBarcode: "SMP-10024", sampleReceivedAt: "24 Dec 2026, 08:30 AM", urgency: "Routine", status: "Result Entered", orderedAt: "24 Dec 2026", resultEnteredBy: "Lab Tech", resultEnteredAt: "24 Dec 2026, 09:45 AM", results: [{ key: "tsh", label: "TSH", value: "2.4", unit: "mIU/L", referenceRange: "0.4 – 4.2", flag: "Normal" }] },
+  { id: "lo_19", orderNumber: "LAB2026-00025", patientId: "p10", patientName: "mahesh", uhid: "HMS000087", doctorId: "d6", doctorName: "Dr. Sameer Shah", testId: "lab9", testName: "Chest X-Ray PA", category: "Radiology", sampleType: "Imaging", sampleBarcode: "SMP-10025", sampleReceivedAt: "24 Dec 2026, 08:45 AM", urgency: "Routine", status: "Result Entered", orderedAt: "24 Dec 2026", resultEnteredBy: "Radiology Tech", resultEnteredAt: "24 Dec 2026, 10:05 AM", results: [{ key: "impression", label: "Radiology Impression", value: "Bilateral lung fields clear, CP angles sharp", unit: "Report", referenceRange: "Normal lung fields", flag: "Normal" }] },
+];
+
+export const INITIAL_DEPARTMENTS_SEED: HospitalDepartmentItem[] = [
+  { id: "dep1", name: "General Medicine", code: "MED", headDoctor: "Dr. Anil Mehta", active: true },
+  { id: "dep2", name: "Pediatrics", code: "PED", headDoctor: "Dr. Priya Kulkarni", active: true },
+  { id: "dep3", name: "General Surgery", code: "SUR", headDoctor: "Dr. Rahul Deshmukh", active: true },
+  { id: "dep4", name: "Orthopedics", code: "ORT", headDoctor: "Dr. Sneha Patil", active: true },
+  { id: "dep5", name: "Obstetrics & Gynecology", code: "OBG", headDoctor: "Dr. Kavita Joshi", active: true },
+  { id: "dep6", name: "ENT", code: "ENT", headDoctor: "Dr. Sameer Shah", active: true },
+];
+
+export const INITIAL_STAFF_USERS_SEED: StaffUserRecord[] = [
+  { id: "usr1", name: "System Administrator", email: "admin@hms.local", role: "Super Admin", department: "Administration", active: true },
+  { id: "usr2", name: "Dr. Anil Mehta", email: "anil.mehta@hms.local", role: "Doctor", department: "General Medicine", active: true },
+  { id: "usr3", name: "Priya Deshmukh", email: "reception@hms.local", role: "Reception", department: "Front Office", active: true },
+  { id: "usr4", name: "Sister Meera", email: "nursing@hms.local", role: "Nurse", department: "IPD Nursing", active: true },
+  { id: "usr5", name: "Rohan Joshi", email: "lab@hms.local", role: "Lab", department: "Pathology & Diagnostics", active: true },
+  { id: "usr6", name: "Snehal Kulkarni", email: "pharmacy@hms.local", role: "Pharmacist", department: "Medical Store", active: true },
+];

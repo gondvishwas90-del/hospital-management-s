@@ -19,6 +19,7 @@ import {
   INITIAL_BILLS_SEED,
   INITIAL_COUNTER_CLOSINGS,
   INITIAL_EXPENSES_SEED,
+  INITIAL_LAB_ORDERS_SEED,
   INITIAL_NURSES,
   INITIAL_PATIENTS,
   INITIAL_PENDING_RX_SEED,
@@ -26,9 +27,12 @@ import {
   INITIAL_PHARMACY_RETURNS,
   INITIAL_PURCHASES_SEED,
   INITIAL_RECEIPTS_SEED,
+  INITIAL_STAFF_USERS_SEED,
+  INITIAL_DEPARTMENTS_SEED,
   INITIAL_VOUCHERS_SEED,
   INITIAL_WARD_PATIENTS,
   IPD_WARD_DEFINITIONS,
+  LAB_TESTS_MASTER,
   RX_TEMPLATES_SEED,
   SUPPLIER_PAYABLES_SEED,
 } from "@/lib/data/hms-seed";
@@ -48,10 +52,14 @@ import type {
   ConsultationRecord,
   CounterClosingRecord,
   DischargeSummaryData,
+  DoctorInfo,
   EncounterStatus,
+  HospitalDepartmentItem,
   IpdAdmissionRequest,
   IpdChargeCategory,
   LabOrderRecord,
+  LabResultValue,
+  LabTestMasterItem,
   Locale,
   NurseRecord,
   NurseShiftType,
@@ -68,6 +76,7 @@ import type {
   PrescriptionRoute,
   PrescriptionTemplate,
   PurchaseInvoiceRecord,
+  StaffUserRecord,
   SupplierPayableRecord,
   ThemeMode,
   UrgencyLevel,
@@ -397,6 +406,24 @@ interface HmsContextValue {
     refundAmount: number;
     reason: string;
   }) => void;
+  labCatalog: LabTestMasterItem[];
+  departments: HospitalDepartmentItem[];
+  doctorsCatalog: DoctorInfo[];
+  staffUsers: StaffUserRecord[];
+  receiveLabSample: (orderId: string, barcode?: string) => void;
+  enterLabResult: (
+    orderId: string,
+    results: LabResultValue[],
+    notes?: string
+  ) => void;
+  verifyLabOrder: (orderId: string) => void;
+  logCriticalLabCall: (orderId: string, informedTo: string) => void;
+  addLabCatalogTest: (input: Omit<LabTestMasterItem, "id">) => void;
+  addDepartment: (input: Omit<HospitalDepartmentItem, "id">) => void;
+  toggleDepartmentActive: (id: string) => void;
+  addDoctorProfile: (input: Omit<DoctorInfo, "id" | "initials">) => void;
+  addStaffUser: (input: Omit<StaffUserRecord, "id">) => void;
+  toggleStaffUserActive: (id: string) => void;
 }
 
 const HmsContext = createContext<HmsContextValue | null>(null);
@@ -422,7 +449,13 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
   const [encounters, setEncounters] = useState<OpdEncounterRecord[]>([]);
   const [consultations, setConsultations] = useState<Record<string, ConsultationRecord>>({});
   const [rxTemplates, setRxTemplates] = useState<PrescriptionTemplate[]>(RX_TEMPLATES_SEED);
-  const [labOrders, setLabOrders] = useState<LabOrderRecord[]>([]);
+  const [labOrders, setLabOrders] = useState<LabOrderRecord[]>(INITIAL_LAB_ORDERS_SEED);
+  const [labCatalog, setLabCatalog] = useState<LabTestMasterItem[]>(LAB_TESTS_MASTER);
+  const [departments, setDepartments] = useState<HospitalDepartmentItem[]>(
+    INITIAL_DEPARTMENTS_SEED
+  );
+  const [doctorsCatalog, setDoctorsCatalog] = useState<DoctorInfo[]>(DOCTORS_MASTER);
+  const [staffUsers, setStaffUsers] = useState<StaffUserRecord[]>(INITIAL_STAFF_USERS_SEED);
   const [admissionRequests, setAdmissionRequests] = useState<IpdAdmissionRequest[]>([]);
   const [wardPatients, setWardPatients] = useState<WardPatientRecord[]>(INITIAL_WARD_PATIENTS);
   const [nurses, setNurses] = useState<NurseRecord[]>(INITIAL_NURSES);
@@ -862,6 +895,7 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
       const doctor = DOCTORS_MASTER.find((d) => d.id === input.doctorId);
       if (!patient || !doctor) return null;
 
+      const testMeta = labCatalog.find((t) => t.id === input.testId);
       const orderNumber = `${config.labPrefix}${String(nextLabSeq).padStart(5, "0")}`;
       setNextLabSeq((n) => n + 1);
       const record: LabOrderRecord = {
@@ -875,6 +909,8 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
         doctorName: doctor.name,
         testId: input.testId,
         testName: input.testName,
+        category: testMeta?.category ?? "Pathology",
+        sampleType: testMeta?.sampleType ?? "Serum",
         urgency: input.urgency,
         status: "Ordered",
         orderedAt: DISPLAY_DATE,
@@ -882,11 +918,149 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
       setLabOrders((prev) => [record, ...prev]);
       return record;
     },
-    [config.labPrefix, nextLabSeq, patients]
+    [config.labPrefix, labCatalog, nextLabSeq, patients]
   );
 
   const cancelLabOrder = useCallback((orderId: string) => {
     setLabOrders((prev) => prev.filter((o) => o.id !== orderId));
+  }, []);
+
+  const receiveLabSample = useCallback(
+    (orderId: string, barcode?: string) => {
+      const timeStr = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+      setLabOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                status: "Sample Received",
+                sampleBarcode:
+                  barcode?.trim() ||
+                  o.sampleBarcode ||
+                  `SMP-${o.orderNumber.slice(-5)}`,
+                sampleReceivedAt: timeStr,
+              }
+            : o
+        )
+      );
+    },
+    [config.currencyLocale]
+  );
+
+  const enterLabResult = useCallback(
+    (orderId: string, results: LabResultValue[], notes?: string) => {
+      const timeStr = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+      const hasCritical = results.some((r) => r.flag === "Critical");
+      setLabOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                status: "Result Entered",
+                results,
+                hasCritical,
+                resultEnteredBy: config.adminName,
+                resultEnteredAt: timeStr,
+                notes: notes?.trim() || o.notes,
+              }
+            : o
+        )
+      );
+    },
+    [config.adminName, config.currencyLocale]
+  );
+
+  const verifyLabOrder = useCallback(
+    (orderId: string) => {
+      const timeStr = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+      setLabOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                status: "Verified",
+                verifiedBy: config.adminName,
+                verifiedAt: timeStr,
+              }
+            : o
+        )
+      );
+    },
+    [config.adminName, config.currencyLocale]
+  );
+
+  const logCriticalLabCall = useCallback(
+    (orderId: string, informedTo: string) => {
+      const timeStr = `${DISPLAY_DATE}, ${new Date().toLocaleTimeString(
+        config.currencyLocale,
+        { hour: "2-digit", minute: "2-digit" }
+      )}`;
+      setLabOrders((prev) =>
+        prev.map((o) =>
+          o.id === orderId
+            ? {
+                ...o,
+                criticalInformedTo: informedTo.trim() || o.doctorName,
+                criticalInformedAt: timeStr,
+              }
+            : o
+        )
+      );
+    },
+    [config.currencyLocale]
+  );
+
+  const addLabCatalogTest = useCallback((input: Omit<LabTestMasterItem, "id">) => {
+    setLabCatalog((prev) => [{ ...input, id: `lab_${Date.now()}` }, ...prev]);
+  }, []);
+
+  const addDepartment = useCallback(
+    (input: Omit<HospitalDepartmentItem, "id">) => {
+      setDepartments((prev) => [
+        ...prev,
+        { ...input, id: `dep_${Date.now()}` },
+      ]);
+    },
+    []
+  );
+
+  const toggleDepartmentActive = useCallback((id: string) => {
+    setDepartments((prev) =>
+      prev.map((d) => (d.id === id ? { ...d, active: !d.active } : d))
+    );
+  }, []);
+
+  const addDoctorProfile = useCallback(
+    (input: Omit<DoctorInfo, "id" | "initials">) => {
+      setDoctorsCatalog((prev) => [
+        ...prev,
+        {
+          ...input,
+          id: `d_${Date.now()}`,
+          initials: makeInitials(input.name),
+        },
+      ]);
+    },
+    []
+  );
+
+  const addStaffUser = useCallback((input: Omit<StaffUserRecord, "id">) => {
+    setStaffUsers((prev) => [...prev, { ...input, id: `usr_${Date.now()}` }]);
+  }, []);
+
+  const toggleStaffUserActive = useCallback((id: string) => {
+    setStaffUsers((prev) =>
+      prev.map((u) => (u.id === id ? { ...u, active: !u.active } : u))
+    );
   }, []);
 
   const markWardPatientVisited = useCallback(
@@ -2231,6 +2405,20 @@ export function HmsProvider({ children }: { children: React.ReactNode }) {
         addMedicineBatch,
         adjustMedicineStock,
         recordPharmacyReturn,
+        labCatalog,
+        departments,
+        doctorsCatalog,
+        staffUsers,
+        receiveLabSample,
+        enterLabResult,
+        verifyLabOrder,
+        logCriticalLabCall,
+        addLabCatalogTest,
+        addDepartment,
+        toggleDepartmentActive,
+        addDoctorProfile,
+        addStaffUser,
+        toggleStaffUserActive,
       }}
     >
       {children}

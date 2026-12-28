@@ -23,6 +23,7 @@ export function computeDashboardSummary(params: {
   encounters: OpdEncounterRecord[];
   pendingPharmacyRxCount?: number;
   lowStockMedicinesCount?: number;
+  pendingLabOrdersCount?: number;
   collectionToday: number;
   receiptCountToday: number;
   currencySymbol?: string;
@@ -32,6 +33,7 @@ export function computeDashboardSummary(params: {
     encounters,
     pendingPharmacyRxCount,
     lowStockMedicinesCount,
+    pendingLabOrdersCount,
     collectionToday,
     receiptCountToday,
     currencySymbol = "₹",
@@ -45,6 +47,9 @@ export function computeDashboardSummary(params: {
     if (kpi.id === "opd") return { ...kpi, value: String(activeEncounters.length) };
     if (kpi.id === "collection") {
       return { ...kpi, value: formatMoney(collectionToday, currencySymbol) };
+    }
+    if (kpi.id === "lab" && typeof pendingLabOrdersCount === "number") {
+      return { ...kpi, value: String(pendingLabOrdersCount) };
     }
     if (kpi.id === "pharmacy" && typeof pendingPharmacyRxCount === "number") {
       return { ...kpi, value: String(pendingPharmacyRxCount) };
