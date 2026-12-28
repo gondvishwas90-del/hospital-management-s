@@ -1,37 +1,107 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import Link from "next/link";
+import React, { useCallback, useMemo, useState } from "react";
 import {
+  ArrowLeft,
+  ArrowRight,
   BarChart3,
   BedDouble,
-  Download,
-  ExternalLink,
+  Building2,
+  ClipboardList,
+  FileSpreadsheet,
+  FileText,
   FlaskConical,
   IndianRupee,
-  Microscope,
+  Landmark,
+  Package,
   Pill,
   Printer,
+  Receipt,
+  Search,
   ShieldAlert,
-  Stethoscope,
+  TrendingUp,
   Users,
 } from "lucide-react";
 import { HmsShell } from "@/app/dashboard/_components/hms-shell";
-import { AppTable, type AppTableColumn } from "@/components/data-table/app-table";
-import { MetricStrip, type MetricStripItem } from "@/components/metrics/metric-strip";
-import { PageHeader } from "@/components/shared/page-header";
+import { MetricStrip } from "@/components/metrics/metric-strip";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { SegmentedTabs } from "@/components/ui/fernly-primitives";
-import { computeIpdFinancials, computeWardOccupancy } from "@/features/ipd/services/ipd.service";
-import { computeLabQueueCounts } from "@/features/laboratory/services/laboratory.service";
-import { computePharmacyKpis } from "@/features/pharmacy/services/pharmacy.service";
+import { Input } from "@/components/ui/input";
+import { computeIpdFinancials } from "@/features/ipd/services/ipd.service";
 import { useHospitalReports } from "@/features/reports/hooks/use-hospital-reports";
-import type { HospitalReportTabId } from "@/features/reports/types/reports.types";
+import {
+  ALL_HOSPITAL_REPORTS,
+  REPORT_CATEGORIES,
+} from "@/features/reports/services/reports.service";
+import type {
+  HospitalReportCardDef,
+  HospitalReportCategoryMeta,
+  ReportCategoryId,
+} from "@/features/reports/types/reports.types";
 import { RECENT_ACTIVITY } from "@/lib/data/hms-seed";
-import { DISPLAY_DATE, TODAY_ISO } from "@/lib/date-utils";
 import { formatMoney } from "@/lib/utils";
-import type { ActivityEvent, LabOrderRecord, OpdEncounterRecord } from "@/types/hms.types";
+
+const CATEGORY_ICONS: Record<
+  HospitalReportCategoryMeta["id"],
+  React.ComponentType<{ className?: string }>
+> = {
+  "patients-opd": Users,
+  "billing-collections": IndianRupee,
+  "sales-purchase": Receipt,
+  parties: Users,
+  "cash-bank": Landmark,
+  "ipd-beds": BedDouble,
+  laboratory: FlaskConical,
+  "pharmacy-stock": Pill,
+  "pharmacy-registers": ClipboardList,
+  inventory: Package,
+  gst: Building2,
+  "accounts-gst": FileText,
+  administration: ShieldAlert,
+  "charts-trends": TrendingUp,
+};
+
+const TONE_CLASSES: Record<
+  HospitalReportCategoryMeta["tone"],
+  { pill: string; cardBorder: string; iconBg: string; link: string }
+> = {
+  blue: {
+    pill: "bg-[#e8eefd] text-[#2f55c9]",
+    cardBorder: "hover:border-[#2f55c9]",
+    iconBg: "bg-[#e8eefd] text-[#2f55c9]",
+    link: "text-[#2f55c9]",
+  },
+  green: {
+    pill: "bg-[#e4f5eb] text-[#136c45]",
+    cardBorder: "hover:border-[#136c45]",
+    iconBg: "bg-[#e4f5eb] text-[#136c45]",
+    link: "text-[#136c45]",
+  },
+  purple: {
+    pill: "bg-[#f0e9fc] text-[#7a4bc9]",
+    cardBorder: "hover:border-[#7a4bc9]",
+    iconBg: "bg-[#f0e9fc] text-[#7a4bc9]",
+    link: "text-[#7a4bc9]",
+  },
+  amber: {
+    pill: "bg-[#fdf3e2] text-[#b06d0a]",
+    cardBorder: "hover:border-[#b06d0a]",
+    iconBg: "bg-[#fdf3e2] text-[#b06d0a]",
+    link: "text-[#b06d0a]",
+  },
+  slate: {
+    pill: "bg-muted text-foreground",
+    cardBorder: "hover:border-foreground/40",
+    iconBg: "bg-muted text-foreground",
+    link: "text-foreground",
+  },
+  rose: {
+    pill: "bg-[#fdeceb] text-[#c23b3b]",
+    cardBorder: "hover:border-[#c23b3b]",
+    iconBg: "bg-[#fdeceb] text-[#c23b3b]",
+    link: "text-[#c23b3b]",
+  },
+};
 
 export function ReportsModule() {
   const {
@@ -50,271 +120,512 @@ export function ReportsModule() {
     doctorsCatalog,
   } = useHospitalReports();
 
-  const [activeTab, setActiveTab] = useState<HospitalReportTabId>("overview");
-  const money = (n: number) =>
-    formatMoney(Math.round(n * 100) / 100, config.currencySymbol);
-
-  const wardOcc = useMemo(() => computeWardOccupancy(wardPatients), [wardPatients]);
-  const labCounts = useMemo(() => computeLabQueueCounts(labOrders), [labOrders]);
-  const phmKpis = useMemo(() => computePharmacyKpis(pharmacyInventory), [pharmacyInventory]);
-  const totalDues = useMemo(
-    () => patients.reduce((s, p) => s + p.balanceDue, 0),
-    [patients]
+  const money = useCallback(
+    (n: number) =>
+      formatMoney(Math.round(n * 100) / 100, config.currencySymbol),
+    [config.currencySymbol]
   );
 
-  const doctorPerfRows = useMemo(
-    () =>
-      doctorsCatalog.map((d) => {
-        const docEncs = encounters.filter((e) => e.doctorId === d.id && e.status !== "cancelled");
-        const completed = docEncs.filter((e) => e.status === "completed").length;
-        const rev = docEncs.filter((e) => e.paid).reduce((s, e) => s + e.fee, 0);
+  const [selectedCategory, setSelectedCategory] =
+    useState<ReportCategoryId>("all");
+  const [search, setSearch] = useState("");
+  const [activeReport, setActiveReport] = useState<HospitalReportCardDef | null>(
+    null
+  );
+  const [period, setPeriod] = useState("this-month");
+  const [tableFilter, setTableFilter] = useState("");
+
+  const filteredReports = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return ALL_HOSPITAL_REPORTS.filter((rep) => {
+      if (selectedCategory !== "all" && rep.categoryId !== selectedCategory) {
+        return false;
+      }
+      if (!q) return true;
+      return `${rep.title} ${rep.description} ${rep.categoryLabel}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [search, selectedCategory]);
+
+  const activeRows = useMemo(() => {
+    if (!activeReport) return [];
+    if (activeReport.categoryId === "patients-opd") {
+      if (activeReport.id === "pt-reg") {
+        return patients.map((p) => ({
+          c1: p.uhid,
+          c2: p.fullName,
+          c3: `${p.ageYears}Y · ${p.gender}`,
+          c4: p.mobile,
+          c5: `${p.visitsCount} visits`,
+          c6: money(p.balanceDue),
+        }));
+      }
+      if (activeReport.id === "appts-reg" || activeReport.id === "noshows") {
+        return appointments.map((a) => ({
+          c1: a.date,
+          c2: a.timeSlot,
+          c3: `${a.patientName} (${a.uhid})`,
+          c4: a.doctorName,
+          c5: a.department,
+          c6: a.status,
+        }));
+      }
+      if (activeReport.id === "doc-opd" || activeReport.id === "dept-opd") {
+        return doctorsCatalog.map((d) => {
+          const list = encounters.filter((e) => e.doctorId === d.id);
+          return {
+            c1: d.name,
+            c2: d.department,
+            c3: `${list.length} visits`,
+            c4: `${list.filter((x) => x.status === "completed").length} completed`,
+            c5: money(d.consultationFee),
+            c6: money(list.filter((x) => x.paid).reduce((s, x) => s + x.fee, 0)),
+          };
+        });
+      }
+      return encounters.map((e) => ({
+        c1: e.tokenNumber,
+        c2: `${e.patientName} (${e.uhid})`,
+        c3: e.doctorName,
+        c4: e.department,
+        c5: e.status,
+        c6: money(e.fee),
+      }));
+    }
+
+    if (
+      activeReport.categoryId === "billing-collections" ||
+      activeReport.categoryId === "sales-purchase" ||
+      activeReport.categoryId === "gst"
+    ) {
+      if (activeReport.id === "daily-coll" || activeReport.id === "mode-coll") {
+        return receipts.map((rc) => ({
+          c1: rc.receiptNumber,
+          c2: rc.date,
+          c3: rc.sourceLabel,
+          c4: rc.forCategory,
+          c5: rc.mode,
+          c6: money(rc.amount),
+        }));
+      }
+      return bills.map((b) => ({
+        c1: b.billNumber,
+        c2: b.date,
+        c3: `${b.patientName} (${b.uhid})`,
+        c4: b.paymentMode,
+        c5: b.status,
+        c6: money(b.netPayable),
+      }));
+    }
+
+    if (activeReport.categoryId === "ipd-beds") {
+      return wardPatients.map((w) => {
+        const fin = computeIpdFinancials(w);
         return {
-          id: d.id,
-          doctor: d.name,
-          department: d.department,
-          totalOpd: docEncs.length,
-          completed,
-          appts: appointments.filter((a) => a.doctorId === d.id).length,
-          feeCollected: rev,
+          c1: `${w.ward} · Bed ${w.bed}`,
+          c2: `${w.patientName} (${w.uhid})`,
+          c3: w.doctorName,
+          c4: w.admittedAt,
+          c5: w.status,
+          c6: money(fin.grossCharges),
         };
-      }),
-    [appointments, doctorsCatalog, encounters]
-  );
+      });
+    }
 
-  const exportCsvSnapshot = () => {
-    const rows = [
-      ["Metric", "Value", "As Of"],
-      ["Registered Patients", String(patients.length), DISPLAY_DATE],
-      ["OPD Encounters", String(encounters.length), DISPLAY_DATE],
-      ["IPD Occupancy", `${wardOcc.occupancyPercent}% (${wardOcc.occupiedBeds}/${wardOcc.totalBeds})`, DISPLAY_DATE],
-      ["Pending Lab Orders", String(labCounts.pendingTotal), DISPLAY_DATE],
-      ["Low Stock Medicines", String(phmKpis.lowStockCount), DISPLAY_DATE],
-      ["Collection Today", money(collectionToday), DISPLAY_DATE],
-      ["Total Patient Dues", money(totalDues), DISPLAY_DATE],
-    ];
-    const csv = rows.map((r) => r.map((c) => `"${c}"`).join(",")).join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `hms-hospital-report-${TODAY_ISO}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+    if (activeReport.categoryId === "laboratory") {
+      return labOrders.map((o) => ({
+        c1: o.orderNumber,
+        c2: o.patientName,
+        c3: o.testName,
+        c4: o.doctorName,
+        c5: o.urgency,
+        c6: o.status,
+      }));
+    }
 
-  const overviewMetrics: MetricStripItem[] = [
-    { id: "pts", label: "Total Patients", value: patients.length, icon: <Users className="h-4 w-4" />, onClick: () => setActiveTab("opd") },
-    { id: "opd", label: "OPD Visits Today", value: encounters.length, icon: <Stethoscope className="h-4 w-4" />, onClick: () => setActiveTab("opd") },
-    { id: "ipd", label: "IPD Bed Occupancy", value: `${wardOcc.occupancyPercent}%`, icon: <BedDouble className="h-4 w-4" />, onClick: () => setActiveTab("ipd") },
-    { id: "lab", label: "Pending Lab Orders", value: labCounts.pendingTotal, icon: <Microscope className="h-4 w-4" />, onClick: () => setActiveTab("lab-pharmacy") },
-    { id: "rev", label: "Today's Collection", value: money(collectionToday), icon: <IndianRupee className="h-4 w-4 text-[var(--fy-text)]" />, onClick: () => setActiveTab("revenue") },
-  ];
+    if (
+      activeReport.categoryId === "pharmacy-stock" ||
+      activeReport.categoryId === "pharmacy-registers" ||
+      activeReport.categoryId === "inventory"
+    ) {
+      if (activeReport.id === "ph-doc-sales") {
+        return pharmacyRxQueue.map((rx) => ({
+          c1: rx.rxNumber,
+          c2: rx.patientName,
+          c3: rx.doctorName,
+          c4: rx.department,
+          c5: `${rx.items.length} item(s)`,
+          c6: rx.status,
+        }));
+      }
+      return pharmacyInventory.map((m) => ({
+        c1: m.name,
+        c2: m.generic,
+        c3: `HSN ${m.hsn}`,
+        c4: `${m.stock} ${m.form}`,
+        c5: money(m.mrp),
+        c6: money(m.stock * m.purchaseRate),
+      }));
+    }
 
-  const encounterCols: AppTableColumn<OpdEncounterRecord>[] = [
-    { key: "tok", header: "Token", render: (e) => <span className="font-bold">{e.tokenNumber}</span> },
-    { key: "pt", header: "Patient", render: (e) => `${e.patientName} (${e.uhid})` },
-    { key: "doc", header: "Doctor", render: (e) => `${e.doctorName} · ${e.department}` },
-    { key: "fee", header: "Fee", render: (e) => `${money(e.fee)} (${e.paid ? "Paid" : "Due"})` },
-    { key: "st", header: "Status", render: (e) => <StatusBadge label={e.status} tone={e.status === "completed" ? "green" : "amber"} /> },
-  ];
+    if (
+      activeReport.categoryId === "accounts-gst" ||
+      activeReport.categoryId === "cash-bank"
+    ) {
+      return expenses.map((ex) => ({
+        c1: ex.voucherNumber,
+        c2: ex.date,
+        c3: ex.expenseName,
+        c4: ex.category,
+        c5: ex.paidFrom,
+        c6: money(ex.amount),
+      }));
+    }
 
-  const labCols: AppTableColumn<LabOrderRecord>[] = [
-    { key: "no", header: "Order", render: (o) => <span className="font-bold">{o.orderNumber}</span> },
-    { key: "pt", header: "Patient", render: (o) => `${o.patientName} (${o.uhid})` },
-    { key: "test", header: "Test", render: (o) => o.testName },
-    { key: "urg", header: "Urgency", render: (o) => o.urgency },
-    { key: "st", header: "Status", render: (o) => <StatusBadge label={o.status} tone={o.status === "Verified" ? "green" : "amber"} /> },
-  ];
+    if (activeReport.categoryId === "parties") {
+      return patients.map((p) => ({
+        c1: p.uhid,
+        c2: p.fullName,
+        c3: p.mobile,
+        c4: p.lastVisitDate ?? "—",
+        c5: p.balanceDue > 0 ? "Receivable" : "Settled",
+        c6: money(p.balanceDue),
+      }));
+    }
 
-  const auditCols: AppTableColumn<ActivityEvent>[] = [
-    { key: "act", header: "Event", render: (a) => <span className="font-bold">{a.action}</span> },
-    { key: "mod", header: "Module", render: (a) => a.module },
-    { key: "det", header: "Detail", render: (a) => a.detail ?? "—" },
-    { key: "actor", header: "Actor", render: (a) => a.actor },
-    { key: "ts", header: "Timestamp", render: (a) => a.timestamp },
-  ];
+    return RECENT_ACTIVITY.map((a) => ({
+      c1: a.timestamp,
+      c2: a.action,
+      c3: a.module,
+      c4: a.actor,
+      c5: a.detail ?? "—",
+      c6: "Logged",
+    }));
+  }, [
+    activeReport,
+    appointments,
+    bills,
+    doctorsCatalog,
+    encounters,
+    expenses,
+    labOrders,
+    money,
+    patients,
+    pharmacyInventory,
+    pharmacyRxQueue,
+    receipts,
+    wardPatients,
+  ]);
 
-  return (
-    <HmsShell
-      pageTitle="Reports"
-      breadcrumbTrail="Reports / Hospital Analytics"
-      activeNav="reports"
-    >
-      <div className="mx-auto max-w-[1440px] space-y-5">
-        <PageHeader
-          title="Hospital Reports & MIS"
-          subtitle={`Live clinical, occupancy, diagnostic, pharmacy & revenue reports as of ${DISPLAY_DATE}`}
-          actions={
-            <div className="flex flex-wrap gap-2">
-              <Link href="/dashboard/billing">
-                <Button variant="secondary">
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  <span>44 Accounts Reports</span>
-                </Button>
-              </Link>
-              <Button variant="secondary" onClick={exportCsvSnapshot}>
-                <Download className="h-3.5 w-3.5" />
-                <span>Export CSV</span>
-              </Button>
-              <Button onClick={() => window.print()}>
-                <Printer className="h-3.5 w-3.5" />
-                <span>Print</span>
-              </Button>
-            </div>
-          }
-        />
+  if (activeReport) {
+    const q = tableFilter.trim().toLowerCase();
+    const visible = activeRows.filter(
+      (r) =>
+        !q || `${r.c1} ${r.c2} ${r.c3} ${r.c4} ${r.c5}`.toLowerCase().includes(q)
+    );
 
-        <MetricStrip items={overviewMetrics} />
+    const handleCsvExport = () => {
+      const csv = [
+        ["Reference", "Subject", "Detail", "Context", "Status", "Value"].join(","),
+        ...visible.map((r) =>
+          [r.c1, r.c2, r.c3, r.c4, r.c5, r.c6]
+            .map((v) => `"${String(v).replaceAll('"', '""')}"`)
+            .join(",")
+        ),
+      ].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${activeReport.id}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
 
-        <SegmentedTabs
-          id="hms-reports-tabs"
-          label="Hospital report categories"
-          value={activeTab}
-          onChange={setActiveTab}
-          options={[
-            { id: "overview", label: "Overview", icon: <BarChart3 className="h-3.5 w-3.5" /> },
-            { id: "opd", label: "OPD & Doctors", icon: <Stethoscope className="h-3.5 w-3.5" /> },
-            { id: "ipd", label: "IPD Occupancy", icon: <BedDouble className="h-3.5 w-3.5" /> },
-            { id: "lab-pharmacy", label: "Lab & Pharmacy", icon: <FlaskConical className="h-3.5 w-3.5" /> },
-            { id: "revenue", label: "Revenue & Dues", icon: <IndianRupee className="h-3.5 w-3.5" /> },
-            { id: "audit", label: "Audit Log", icon: <ShieldAlert className="h-3.5 w-3.5" /> },
-          ]}
-        />
-
-        {activeTab === "overview" && (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-3">
-              <h3 className="text-sm font-bold text-foreground">Doctor-wise OPD Summary</h3>
-              <AppTable
-                data={doctorPerfRows}
-                rowKey={(r) => r.id}
-                columns={[
-                  { key: "doc", header: "Doctor", render: (r) => <span className="font-bold">{r.doctor}</span> },
-                  { key: "dept", header: "Department", render: (r) => r.department },
-                  { key: "opd", header: "OPD", align: "center", render: (r) => r.totalOpd },
-                  { key: "done", header: "Done", align: "center", render: (r) => r.completed },
-                  { key: "rev", header: "Fees", align: "right", render: (r) => money(r.feeCollected) },
-                ]}
-              />
-            </div>
-
-            <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-3">
-              <h3 className="text-sm font-bold text-foreground">Ward Bed Utilization Summary</h3>
-              <AppTable
-                data={wardOcc.wards}
-                rowKey={(w) => w.wardId}
-                columns={[
-                  { key: "ward", header: "Ward", render: (w) => <span className="font-bold">{w.name}</span> },
-                  { key: "rate", header: "Rate/day", render: (w) => money(w.dailyRate) },
-                  { key: "occ", header: "Occupied", align: "center", render: (w) => `${w.occupiedCount}/${w.totalBeds}` },
-                  { key: "free", header: "Free", align: "right", render: (w) => w.freeCount },
-                ]}
-              />
-            </div>
-          </div>
-        )}
-
-        {activeTab === "opd" && (
-          <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-3">
-            <h3 className="text-sm font-bold text-foreground">Today&apos;s OPD Encounter Register</h3>
-            <AppTable
-              data={encounters}
-              columns={encounterCols}
-              rowKey={(e) => e.id}
-              emptyMessage="No OPD encounters registered today yet."
-            />
-          </div>
-        )}
-
-        {activeTab === "ipd" && (
-          <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-3">
-            <h3 className="text-sm font-bold text-foreground">IPD Census &amp; Financial Ledger</h3>
-            <AppTable
-              data={wardPatients}
-              rowKey={(w) => w.id}
-              columns={[
-                { key: "ipd", header: "IPD No.", render: (w) => <span className="font-bold">{w.ipdNumber}</span> },
-                { key: "pt", header: "Patient", render: (w) => `${w.patientName} (${w.uhid})` },
-                { key: "bed", header: "Ward · Bed", render: (w) => `${w.ward} · ${w.bed}` },
-                { key: "day", header: "Stay", align: "center", render: (w) => `Day ${w.dayNumber}` },
-                { key: "chg", header: "Charges", render: (w) => money(computeIpdFinancials(w).netCharges) },
-                { key: "adv", header: "Advance", render: (w) => money(w.advancePaid) },
-                { key: "st", header: "Status", render: (w) => <StatusBadge label={w.status} tone={w.status === "Active" ? "green" : "slate"} /> },
-              ]}
-            />
-          </div>
-        )}
-
-        {activeTab === "lab-pharmacy" && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                { label: "Lab samples pending", value: labCounts.samplesCount, icon: Microscope },
-                { label: "Lab awaiting verification", value: labCounts.verificationCount, icon: FlaskConical },
-                { label: "Pending Pharmacy Rx", value: pharmacyRxQueue.filter((r) => r.status !== "Dispensed").length, icon: Pill },
-                { label: "Low-stock medicines", value: phmKpis.lowStockCount, icon: Pill },
-              ].map((c) => {
-                const Icon = c.icon;
-                return (
-                  <div key={c.label} className="rounded-[20px] bg-card p-4 shadow-[var(--fy-shadow)] flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--fy-soft)] text-[var(--fy-text)]">
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <div className="text-base font-bold">{c.value}</div>
-                      <div className="text-[11px] text-muted-foreground">{c.label}</div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-3">
-              <h3 className="text-sm font-bold text-foreground">Laboratory Order Status</h3>
-              <AppTable data={labOrders} columns={labCols} rowKey={(o) => o.id} />
-            </div>
-          </div>
-        )}
-
-        {activeTab === "revenue" && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                { label: "Bills generated", value: bills.filter((b) => b.status !== "Draft").length },
-                { label: "Receipts posted", value: receipts.length },
-                { label: "Expenses recorded", value: expenses.length },
-                { label: "Patient dues outstanding", value: money(totalDues) },
-              ].map((c) => (
-                <div key={c.label} className="rounded-[20px] bg-card p-4 shadow-[var(--fy-shadow)]">
-                  <div className="text-[11px] text-muted-foreground">{c.label}</div>
-                  <div className="mt-1 text-lg font-bold text-foreground">{c.value}</div>
+    return (
+      <HmsShell
+        pageTitle="Reports"
+        breadcrumbTrail={`Home / Reports / ${activeReport.title}`}
+        activeNav="reports"
+      >
+        <div className="mx-auto max-w-[1440px] space-y-4">
+          <div className="fy-hero flex flex-wrap items-center justify-between gap-3 rounded-[20px] p-5 text-white">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setActiveReport(null)}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 hover:bg-white/25"
+                aria-label="Back to reports catalog"
+              >
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#b9e6cb]">
+                  {activeReport.categoryLabel} &middot; {activeReport.modeTag}
                 </div>
+                <h1 className="text-xl font-bold">{activeReport.title}</h1>
+                <p className="text-xs text-[#d6f5e3]">
+                  {activeReport.description}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handleCsvExport}
+                className="gap-1.5 rounded-xl"
+              >
+                <FileSpreadsheet className="h-3.5 w-3.5" />
+                <span>Excel</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => window.print()}
+                className="gap-1.5 rounded-xl"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Print / PDF</span>
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                "today",
+                "yesterday",
+                "this-week",
+                "this-month",
+                "last-month",
+                "this-year",
+                "all-dates",
+              ].map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setPeriod(p)}
+                  className={`rounded-full px-3.5 py-1.5 font-semibold capitalize ${
+                    period === p
+                      ? "bg-[#e8eefd] text-[#2f55c9] ring-1 ring-[#2f55c9]"
+                      : "bg-card text-muted-foreground shadow-2xs"
+                  }`}
+                >
+                  {p.replace("-", " ")}
+                </button>
               ))}
             </div>
-
-            <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-3">
-              <h3 className="text-sm font-bold text-foreground">Receipts Register</h3>
-              <AppTable
-                data={receipts}
-                rowKey={(r) => r.id}
-                columns={[
-                  { key: "no", header: "Receipt", render: (r) => <span className="font-bold">{r.receiptNumber}</span> },
-                  { key: "dt", header: "Date", render: (r) => r.date },
-                  { key: "src", header: "Party", render: (r) => r.sourceLabel },
-                  { key: "mode", header: "Mode", render: (r) => r.mode },
-                  { key: "amt", header: "Amount", align: "right", render: (r) => money(r.amount) },
-                ]}
-              />
-            </div>
+            <Input
+              value={tableFilter}
+              onChange={(e) => setTableFilter(e.target.value)}
+              placeholder="Search in this report"
+              className="max-w-xs"
+            />
           </div>
-        )}
 
-        {activeTab === "audit" && (
-          <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-3">
-            <h3 className="text-sm font-bold text-foreground">Security &amp; Activity Audit Trail</h3>
-            <AppTable data={RECENT_ACTIVITY} columns={auditCols} rowKey={(a) => a.id} />
+          <MetricStrip
+            items={[
+              {
+                id: "cnt",
+                label: "Records",
+                value: visible.length,
+                icon: <BarChart3 className="h-4 w-4" />,
+              },
+              {
+                id: "pts",
+                label: "Total Patients",
+                value: patients.length,
+                icon: <Users className="h-4 w-4" />,
+              },
+              {
+                id: "col",
+                label: "Today Collection",
+                value: money(collectionToday),
+                icon: <IndianRupee className="h-4 w-4" />,
+              },
+            ]}
+          />
+
+          <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-border text-[11px] font-semibold text-muted-foreground">
+                  <th className="py-2.5">Reference</th>
+                  <th className="py-2.5">Subject</th>
+                  <th className="py-2.5">Detail</th>
+                  <th className="py-2.5">Context</th>
+                  <th className="py-2.5">Status</th>
+                  <th className="py-2.5 text-right">Amount / Result</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/60">
+                {visible.map((row, idx) => (
+                  <tr key={idx}>
+                    <td className="py-2.5 font-semibold text-foreground">
+                      {row.c1}
+                    </td>
+                    <td className="py-2.5">{row.c2}</td>
+                    <td className="py-2.5">{row.c3}</td>
+                    <td className="py-2.5 text-muted-foreground">{row.c4}</td>
+                    <td className="py-2.5">
+                      <StatusBadge label={row.c5} tone="slate" />
+                    </td>
+                    <td className="py-2.5 text-right font-bold text-foreground">
+                      {row.c6}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {visible.length === 0 && (
+              <p className="py-8 text-center text-xs text-muted-foreground">
+                No matching rows in this report.
+              </p>
+            )}
           </div>
-        )}
+        </div>
+      </HmsShell>
+    );
+  }
+
+  return (
+    <HmsShell pageTitle="Reports" breadcrumbTrail="Home / Reports" activeNav="reports">
+      <div className="mx-auto max-w-[1440px] space-y-5">
+        {/* Top Title + Search */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-[22px] font-bold tracking-[-0.02em] text-foreground">
+              Reports
+            </h1>
+            <p className="text-xs text-muted-foreground">
+              {ALL_HOSPITAL_REPORTS.length} reports. Click a card to view, filter and export to Excel or PDF.
+            </p>
+          </div>
+
+          <div className="relative w-full max-w-xs">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search reports"
+              className="pl-10"
+            />
+          </div>
+        </div>
+
+        {/* Category Pill Filter Strip */}
+        <div className="flex flex-wrap gap-2 text-xs">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory("all")}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-semibold transition ${
+              selectedCategory === "all"
+                ? "bg-[#e8eefd] text-[#2f55c9] ring-1 ring-[#2f55c9]"
+                : "bg-card text-muted-foreground shadow-2xs hover:text-foreground"
+            }`}
+          >
+            <span>All</span>
+            <span className="font-bold">{ALL_HOSPITAL_REPORTS.length}</span>
+          </button>
+
+          {REPORT_CATEGORIES.map((cat) => {
+            const Icon = CATEGORY_ICONS[cat.id];
+            const count = ALL_HOSPITAL_REPORTS.filter(
+              (r) => r.categoryId === cat.id
+            ).length;
+            const active = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-semibold transition ${
+                  active
+                    ? "bg-[#e8eefd] text-[#2f55c9] ring-1 ring-[#2f55c9]"
+                    : "bg-card text-muted-foreground shadow-2xs hover:text-foreground"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{cat.label}</span>
+                <span className="opacity-75">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Category Sections + 4-col Report Cards */}
+        <div className="space-y-7">
+          {REPORT_CATEGORIES.map((cat) => {
+            const list = filteredReports.filter((r) => r.categoryId === cat.id);
+            if (list.length === 0) return null;
+            const Icon = CATEGORY_ICONS[cat.id];
+            const tone = TONE_CLASSES[cat.tone];
+
+            return (
+              <section key={cat.id} className="space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`flex h-7 w-7 items-center justify-center rounded-lg ${tone.iconBg}`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <h2 className="text-sm font-bold text-foreground">
+                    {cat.label}
+                  </h2>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tone.pill}`}
+                  >
+                    {list.length}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                  {list.map((rep) => (
+                    <button
+                      key={rep.id}
+                      type="button"
+                      onClick={() => setActiveReport(rep)}
+                      className={`flex flex-col justify-between rounded-[18px] border border-transparent bg-card p-4 text-left shadow-[var(--fy-shadow)] transition ${tone.cardBorder}`}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span
+                            className={`flex h-9 w-9 items-center justify-center rounded-xl ${tone.iconBg}`}
+                          >
+                            <Icon className="h-4 w-4" />
+                          </span>
+                          <span
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${tone.pill}`}
+                          >
+                            {rep.modeTag}
+                          </span>
+                        </div>
+                        <div className="mt-3 text-sm font-bold text-foreground">
+                          {rep.title}
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                          {rep.description}
+                        </p>
+                      </div>
+
+                      <div
+                        className={`mt-4 inline-flex items-center gap-1 text-xs font-semibold ${tone.link}`}
+                      >
+                        <span>Open report</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+        </div>
       </div>
     </HmsShell>
   );

@@ -91,6 +91,10 @@ export const HMS_ACCENTS = [
   { id: "#1f4fa8", label: "Ocean" },
   { id: "#0f766e", label: "Teal" },
   { id: "#b1491d", label: "Ember" },
+  { id: "#6d28d9", label: "Violet" },
+  { id: "#be123c", label: "Rose" },
+  { id: "#334155", label: "Slate" },
+  { id: "#4338ca", label: "Indigo" },
 ] as const;
 
 export interface NewPatientInput {

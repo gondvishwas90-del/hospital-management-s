@@ -1,60 +1,105 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
+  ArrowLeft,
   BedDouble,
   Building2,
-  Check,
   CheckCircle2,
-  Hash,
-  Palette,
+  ChevronRight,
+  ClipboardList,
+  CreditCard,
+  DatabaseBackup,
+  FileText,
+  FlaskConical,
+  FolderKanban,
+  History,
+  IndianRupee,
+  Layers,
+  Percent,
   Pill,
   Plus,
+  Search,
+  Settings,
   ShieldCheck,
-  SlidersHorizontal,
   Stethoscope,
+  Store,
+  Tag,
+  Truck,
   Users,
 } from "lucide-react";
 import { HmsShell } from "@/app/dashboard/_components/hms-shell";
 import { AppTable } from "@/components/data-table/app-table";
-import { FormSection, SelectField } from "@/components/forms/form-fields";
+import { SelectField } from "@/components/forms/form-fields";
 import { AppFormModal } from "@/components/shared/app-form-modal";
-import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { SegmentedTabs } from "@/components/ui/fernly-primitives";
 import { Input } from "@/components/ui/input";
-import { HMS_ACCENTS } from "@/contexts/hms-context";
 import { useSetup } from "@/features/setup/hooks/use-setup";
-import type { SetupTabId } from "@/features/setup/types/setup.types";
-import { SETUP_CHECKLIST } from "@/lib/constants/hms-constants";
-import { CLINICAL_NOTE_TEMPLATES, IPD_WARD_DEFINITIONS } from "@/lib/data/hms-seed";
+import {
+  ROLE_PERMISSION_MATRIX,
+  SETUP_SECTIONS,
+  SETUP_TILES,
+} from "@/features/setup/services/setup.service";
+import type { SetupTileId } from "@/features/setup/types/setup.types";
+import {
+  BILLING_SERVICES_MASTER,
+  CLINICAL_NOTE_TEMPLATES,
+  RECENT_ACTIVITY,
+} from "@/lib/data/hms-seed";
 import { formatMoney } from "@/lib/utils";
 import type { UserRole } from "@/types/hms.types";
+import { SetupSettingsView } from "../form/setup-settings-view";
+import { SetupWardsView } from "../list/setup-wards-view";
+
+const TILE_ICONS: Record<
+  SetupTileId,
+  React.ComponentType<{ className?: string }>
+> = {
+  departments: Building2,
+  doctors: Stethoscope,
+  "rx-templates": FileText,
+  "note-templates": ClipboardList,
+  "wards-beds": BedDouble,
+  "lab-tests": FlaskConical,
+  medicines: Pill,
+  suppliers: Truck,
+  "product-groups": FolderKanban,
+  "product-categories": Tag,
+  stores: Store,
+  "hospital-services": Layers,
+  "service-prices": IndianRupee,
+  "opd-charges": CreditCard,
+  "charge-heads": FolderKanban,
+  "payment-methods": CreditCard,
+  "discount-rules": Percent,
+  users: Users,
+  "roles-permissions": ShieldCheck,
+  "hospital-settings": Settings,
+  "audit-log": History,
+  "backup-restore": DatabaseBackup,
+};
 
 export function SetupModule() {
   const {
     config,
-    updateConfig,
-    locale,
-    setLocale,
-    theme,
-    setTheme,
-    accent,
-    setAccent,
     departments,
     doctorsCatalog,
     staffUsers,
     rxTemplates,
     labCatalog,
+    pharmacyInventory,
+    suppliers,
     addDepartment,
     toggleDepartmentActive,
     addDoctorProfile,
     addStaffUser,
     toggleStaffUserActive,
+    addLabCatalogTest,
   } = useSetup();
 
-  const [activeTab, setActiveTab] = useState<SetupTabId>("profile");
+  const [search, setSearch] = useState("");
+  const [activeTileId, setActiveTileId] = useState<SetupTileId | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Add department modal
@@ -66,7 +111,9 @@ export function SetupModule() {
   // Add doctor modal
   const [docModal, setDocModal] = useState(false);
   const [docName, setDocName] = useState("");
-  const [docDept, setDocDept] = useState(departments[0]?.name ?? "General Medicine");
+  const [docDept, setDocDept] = useState(
+    departments[0]?.name ?? "General Medicine"
+  );
   const [docFee, setDocFee] = useState("500");
   const [docWindow, setDocWindow] = useState("09:00–17:00");
 
@@ -76,6 +123,13 @@ export function SetupModule() {
   const [userEmail, setUserEmail] = useState("");
   const [userRole, setUserRole] = useState<UserRole>("Reception");
   const [userDept, setUserDept] = useState("Front Office");
+
+  // Add lab test modal
+  const [labModal, setLabModal] = useState(false);
+  const [labName, setLabName] = useState("");
+  const [labCat, setLabCat] = useState("Biochemistry");
+  const [labSample, setLabSample] = useState("Blood / Serum");
+  const [labPrice, setLabPrice] = useState("450");
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -87,496 +141,475 @@ export function SetupModule() {
   const money = (n: number) => formatMoney(n, config.currencySymbol);
   const inputCls = "border-border bg-muted text-foreground";
 
+  const filteredTiles = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return SETUP_TILES.filter(
+      (t) =>
+        !q ||
+        `${t.title} ${t.description} ${t.section}`.toLowerCase().includes(q)
+    );
+  }, [search]);
+
+  const activeTile = SETUP_TILES.find((t) => t.id === activeTileId) ?? null;
+
+  const downloadBackup = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      hospital: config,
+      departmentsCount: departments.length,
+      doctorsCount: doctorsCatalog.length,
+      staffUsersCount: staffUsers.length,
+      labCatalogCount: labCatalog.length,
+      medicinesCount: pharmacyInventory.length,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${config.hospitalName.toLowerCase().replaceAll(/\s+/g, "-")}-backup.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Downloaded full HMS setup backup JSON");
+  };
+
   return (
     <HmsShell
-      pageTitle="Setup"
-      breadcrumbTrail="Setup / Hospital Configuration & Masters"
+      pageTitle={activeTile ? activeTile.title : "Setup"}
+      breadcrumbTrail={
+        activeTile ? `Home / Setup › ${activeTile.title}` : "Home / Setup"
+      }
       activeNav="setup"
     >
       <div className="mx-auto max-w-[1440px] space-y-5">
-        <PageHeader
-          title="Hospital Setup & Master Configuration"
-          subtitle="Live 100% configurable branding, numbering prefixes, currency, schedules, clinical templates, wards & RBAC"
-        />
-
-        {/* 12/12 Checklist Hero */}
-        <div className="fy-hero flex flex-wrap items-center justify-between gap-4 rounded-[22px] p-5 text-white">
-          <div>
-            <div className="text-lg font-bold">
-              Setup checklist: {SETUP_CHECKLIST.filter((s) => s.completed).length}/
-              {SETUP_CHECKLIST.length} complete
-            </div>
-            <p className="mt-1 text-xs text-white/85">
-              Changes to Hospital Name, Currency, Prefixes, Schedule, or Theme apply immediately across all modules.
-            </p>
-          </div>
-          <span className="rounded-full bg-[#cdeedb]/25 px-4 py-1.5 text-xs font-bold text-[#cdeedb]">
-            Live Config Sync Active
-          </span>
-        </div>
-
-        <SegmentedTabs
-          id="hms-setup-tabs"
-          label="Setup categories"
-          value={activeTab}
-          onChange={setActiveTab}
-          options={[
-            { id: "profile", label: "Hospital Profile", icon: <Building2 className="h-3.5 w-3.5" /> },
-            { id: "departments", label: "Departments", icon: <SlidersHorizontal className="h-3.5 w-3.5" /> },
-            { id: "doctors", label: "Doctors & Fees", icon: <Stethoscope className="h-3.5 w-3.5" /> },
-            { id: "wards", label: "Wards & Beds", icon: <BedDouble className="h-3.5 w-3.5" /> },
-            { id: "clinical", label: "Rx & Lab Masters", icon: <Pill className="h-3.5 w-3.5" /> },
-            { id: "numbering", label: "Numbering & Currency", icon: <Hash className="h-3.5 w-3.5" /> },
-            { id: "users", label: "Users & Roles", icon: <Users className="h-3.5 w-3.5" /> },
-            { id: "appearance", label: "Theme & Language", icon: <Palette className="h-3.5 w-3.5" /> },
-          ]}
-        />
-
-        {/* PROFILE & ADMIN */}
-        {activeTab === "profile" && (
-          <div className="rounded-[20px] bg-card p-6 shadow-[var(--fy-shadow)] space-y-5 text-xs">
-            <FormSection title="Hospital identity & administrator" icon={<Building2 className="h-4 w-4" />}>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block font-semibold text-[var(--fy-text)]">
-                    Short Brand Name (Sidebar / Receipts)
-                  </label>
-                  <Input
-                    className={inputCls}
-                    value={config.hospitalName}
-                    onChange={(e) => updateConfig({ hospitalName: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-semibold text-[var(--fy-text)]">
-                    Full Hospital Name
-                  </label>
-                  <Input
-                    className={inputCls}
-                    value={config.hospitalFullName}
-                    onChange={(e) => updateConfig({ hospitalFullName: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-semibold text-[var(--fy-text)]">
-                    Admin Display Name
-                  </label>
-                  <Input
-                    className={inputCls}
-                    value={config.adminName}
-                    onChange={(e) => updateConfig({ adminName: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-semibold text-[var(--fy-text)]">
-                    Admin Email
-                  </label>
-                  <Input
-                    className={inputCls}
-                    value={config.adminEmail}
-                    onChange={(e) => updateConfig({ adminEmail: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-semibold text-[var(--fy-text)]">
-                    Admin Role Badge
-                  </label>
-                  <Input
-                    className={inputCls}
-                    value={config.adminRole}
-                    onChange={(e) => updateConfig({ adminRole: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div className="flex justify-end">
-                <Button onClick={() => showToast("Hospital profile saved live")}>
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Save profile</span>
-                </Button>
-              </div>
-            </FormSection>
-          </div>
-        )}
-
-        {/* DEPARTMENTS */}
-        {activeTab === "departments" && (
-          <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-foreground">
-                Clinical Departments ({departments.length})
-              </h3>
-              <Button size="sm" onClick={() => setDeptModal(true)}>
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add department</span>
-              </Button>
+        {!activeTile ? (
+          <>
+            <div>
+              <h1 className="text-[22px] font-bold tracking-[-0.02em] text-foreground">
+                Setup
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                Masters, wards and beds, rates, users and settings. Set them up once, use them everywhere. Click a tile to open it.
+              </p>
             </div>
 
-            <AppTable
-              data={departments}
-              rowKey={(d) => d.id}
-              columns={[
-                { key: "code", header: "Code", render: (d) => <span className="font-mono font-bold">{d.code}</span> },
-                { key: "name", header: "Department", render: (d) => <span className="font-bold">{d.name}</span> },
-                { key: "head", header: "Head of Dept.", render: (d) => d.headDoctor },
-                {
-                  key: "status",
-                  header: "Status",
-                  render: (d) => (
-                    <StatusBadge
-                      label={d.active ? "Active" : "Inactive"}
-                      tone={d.active ? "green" : "slate"}
-                    />
-                  ),
-                },
-                {
-                  key: "act",
-                  header: "Toggle",
-                  align: "right",
-                  render: (d) => (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => toggleDepartmentActive(d.id)}
-                    >
-                      {d.active ? "Deactivate" : "Activate"}
-                    </Button>
-                  ),
-                },
-              ]}
-            />
-          </div>
-        )}
-
-        {/* DOCTORS */}
-        {activeTab === "doctors" && (
-          <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-4">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-foreground">
-                Doctors &amp; Consultation Tariffs ({doctorsCatalog.length})
-              </h3>
-              <Button size="sm" onClick={() => setDocModal(true)}>
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add doctor</span>
-              </Button>
+            <div className="relative max-w-sm">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Find a setup screen"
+                className="pl-10"
+              />
             </div>
 
-            <AppTable
-              data={doctorsCatalog}
-              rowKey={(d) => d.id}
-              columns={[
-                { key: "name", header: "Doctor", render: (d) => <span className="font-bold">{d.name}</span> },
-                { key: "dept", header: "Department", render: (d) => d.department },
-                { key: "win", header: "OPD Window", render: (d) => d.opdWindow },
-                { key: "fee", header: "Fee", render: (d) => money(d.consultationFee) },
-                {
-                  key: "st",
-                  header: "OPD Status",
-                  render: (d) => (
-                    <StatusBadge
-                      label={d.isOnOpd ? "On OPD" : "Scheduled"}
-                      tone={d.isOnOpd ? "green" : "slate"}
-                    />
-                  ),
-                },
-              ]}
-            />
-          </div>
-        )}
-
-        {/* WARDS & BEDS */}
-        {activeTab === "wards" && (
-          <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-4">
-            <h3 className="text-sm font-bold text-foreground">
-              Wards &amp; Bed Masters (25 Beds Total)
-            </h3>
-            <AppTable
-              data={IPD_WARD_DEFINITIONS}
-              rowKey={(w) => w.id}
-              columns={[
-                { key: "name", header: "Ward Name", render: (w) => <span className="font-bold">{w.name}</span> },
-                { key: "type", header: "Type", render: (w) => w.type },
-                { key: "floor", header: "Floor", render: (w) => w.floor },
-                { key: "rate", header: "Daily Rate", render: (w) => money(w.dailyRate) },
-                { key: "beds", header: "Beds", render: (w) => `${w.beds.length} (${w.beds.join(", ")})` },
-              ]}
-            />
-          </div>
-        )}
-
-        {/* CLINICAL MASTERS (RX TEMPLATES, NOTE TEMPLATES, LAB TESTS) */}
-        {activeTab === "clinical" && (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-3">
-              <h3 className="text-sm font-bold text-foreground">
-                Prescription Templates ({rxTemplates.length})
-              </h3>
-              <div className="max-h-96 divide-y divide-border/70 overflow-y-auto text-xs">
-                {rxTemplates.map((t) => (
-                  <div key={t.id} className="flex items-center justify-between py-2.5">
-                    <div>
-                      <div className="font-bold text-foreground">{t.name}</div>
-                      <div className="text-muted-foreground">
-                        {t.items.length} medicine(s)
-                      </div>
+            <div className="space-y-6">
+              {SETUP_SECTIONS.map((section) => {
+                const tiles = filteredTiles.filter((t) => t.section === section);
+                if (tiles.length === 0) return null;
+                return (
+                  <section key={section} className="space-y-2.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#2f55c9]">
+                      {section}
                     </div>
-                    <StatusBadge
-                      label={t.scope}
-                      tone={t.scope === "Shared" ? "green" : "blue"}
-                    />
-                  </div>
-                ))}
-              </div>
+                    <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+                      {tiles.map((tile) => {
+                        const Icon = TILE_ICONS[tile.id];
+                        return (
+                          <button
+                            key={tile.id}
+                            type="button"
+                            onClick={() => setActiveTileId(tile.id)}
+                            className="flex items-center justify-between gap-3 rounded-[18px] bg-card p-4 text-left shadow-[var(--fy-shadow)] transition hover:ring-1 hover:ring-[#2f55c9]"
+                          >
+                            <div className="flex items-start gap-3.5">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eef2fd] text-[#2f55c9]">
+                                <Icon className="h-4 w-4" />
+                              </div>
+                              <div>
+                                <div className="text-sm font-bold text-foreground">
+                                  {tile.title}
+                                </div>
+                                <div className="mt-0.5 text-xs text-muted-foreground">
+                                  {tile.description}
+                                </div>
+                              </div>
+                            </div>
+                            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </section>
+                );
+              })}
             </div>
+          </>
+        ) : (
+          <div className="space-y-5">
+            <button
+              type="button"
+              onClick={() => setActiveTileId(null)}
+              className="inline-flex items-center gap-2 rounded-full bg-card px-4 py-2 text-xs font-semibold text-foreground shadow-2xs transition hover:bg-[var(--fy-soft)]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to Setup</span>
+            </button>
 
-            <div className="space-y-4">
+            {activeTile.id === "wards-beds" && (
+              <SetupWardsView onToast={showToast} />
+            )}
+
+            {activeTile.id === "hospital-settings" && (
+              <SetupSettingsView onToast={showToast} />
+            )}
+
+            {activeTile.id === "departments" && (
+              <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold text-foreground">
+                    Clinical Departments ({departments.length})
+                  </h2>
+                  <Button size="sm" onClick={() => setDeptModal(true)}>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add department</span>
+                  </Button>
+                </div>
+                <AppTable
+                  data={departments}
+                  rowKey={(d) => d.id}
+                  columns={[
+                    { key: "code", header: "Code", render: (d) => <span className="font-mono font-bold">{d.code}</span> },
+                    { key: "name", header: "Department", render: (d) => <span className="font-bold">{d.name}</span> },
+                    { key: "head", header: "Head of Dept.", render: (d) => d.headDoctor },
+                    {
+                      key: "status",
+                      header: "Status",
+                      render: (d) => (
+                        <StatusBadge
+                          label={d.active ? "Active" : "Inactive"}
+                          tone={d.active ? "green" : "slate"}
+                        />
+                      ),
+                    },
+                    {
+                      key: "act",
+                      header: "Toggle",
+                      align: "right",
+                      render: (d) => (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => toggleDepartmentActive(d.id)}
+                        >
+                          {d.active ? "Deactivate" : "Activate"}
+                        </Button>
+                      ),
+                    },
+                  ]}
+                />
+              </div>
+            )}
+
+            {activeTile.id === "doctors" && (
+              <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold text-foreground">
+                    Doctors &amp; Consultation Tariffs ({doctorsCatalog.length})
+                  </h2>
+                  <Button size="sm" onClick={() => setDocModal(true)}>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add doctor</span>
+                  </Button>
+                </div>
+                <AppTable
+                  data={doctorsCatalog}
+                  rowKey={(d) => d.id}
+                  columns={[
+                    { key: "name", header: "Doctor", render: (d) => <span className="font-bold">{d.name}</span> },
+                    { key: "dept", header: "Department", render: (d) => d.department },
+                    { key: "win", header: "OPD Window", render: (d) => d.opdWindow },
+                    { key: "fee", header: "Fee", render: (d) => money(d.consultationFee) },
+                    {
+                      key: "st",
+                      header: "OPD Status",
+                      render: (d) => (
+                        <StatusBadge
+                          label={d.isOnOpd ? "On OPD" : "Scheduled"}
+                          tone={d.isOnOpd ? "green" : "slate"}
+                        />
+                      ),
+                    },
+                  ]}
+                />
+              </div>
+            )}
+
+            {activeTile.id === "rx-templates" && (
               <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-3">
-                <h3 className="text-sm font-bold text-foreground">
+                <h2 className="text-base font-bold text-foreground">
+                  Prescription Templates ({rxTemplates.length})
+                </h2>
+                <AppTable
+                  data={rxTemplates}
+                  rowKey={(t) => t.id}
+                  columns={[
+                    { key: "name", header: "Template", render: (t) => <span className="font-bold">{t.name}</span> },
+                    { key: "items", header: "Medicines", render: (t) => `${t.items.length} medicine(s)` },
+                    {
+                      key: "scope",
+                      header: "Scope",
+                      render: (t) => (
+                        <StatusBadge label={t.scope} tone={t.scope === "Shared" ? "green" : "blue"} />
+                      ),
+                    },
+                  ]}
+                />
+              </div>
+            )}
+
+            {activeTile.id === "note-templates" && (
+              <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-3">
+                <h2 className="text-base font-bold text-foreground">
                   Clinical Note Templates ({CLINICAL_NOTE_TEMPLATES.length})
-                </h3>
-                <div className="divide-y divide-border/70 text-xs">
-                  {CLINICAL_NOTE_TEMPLATES.map((c) => (
-                    <div key={c.id} className="py-2.5">
-                      <div className="font-bold text-foreground">{c.label}</div>
-                      <div className="text-muted-foreground">{c.department}</div>
-                    </div>
-                  ))}
-                </div>
+                </h2>
+                <AppTable
+                  data={CLINICAL_NOTE_TEMPLATES}
+                  rowKey={(c) => c.id}
+                  columns={[
+                    { key: "label", header: "Template", render: (c) => <span className="font-bold">{c.label}</span> },
+                    { key: "dept", header: "Department", render: (c) => c.department },
+                  ]}
+                />
               </div>
+            )}
 
+            {activeTile.id === "lab-tests" && (
+              <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold text-foreground">
+                    Lab Tests Catalog ({labCatalog.length})
+                  </h2>
+                  <Button size="sm" onClick={() => setLabModal(true)}>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add test</span>
+                  </Button>
+                </div>
+                <AppTable
+                  data={labCatalog}
+                  rowKey={(t) => t.id}
+                  columns={[
+                    { key: "name", header: "Investigation", render: (t) => <span className="font-bold">{t.name}</span> },
+                    { key: "cat", header: "Category", render: (t) => t.category },
+                    { key: "sample", header: "Sample", render: (t) => t.sampleType },
+                    { key: "price", header: "Charge", align: "right", render: (t) => money(t.price) },
+                  ]}
+                />
+              </div>
+            )}
+
+            {activeTile.id === "medicines" && (
               <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-3">
-                <h3 className="text-sm font-bold text-foreground">
-                  Lab Test Catalog ({labCatalog.length})
-                </h3>
-                <div className="divide-y divide-border/70 text-xs">
-                  {labCatalog.map((t) => (
-                    <div key={t.id} className="flex items-center justify-between py-2">
-                      <span className="font-semibold text-foreground">{t.name}</span>
-                      <span className="font-bold text-[var(--fy-text)]">{money(t.price)}</span>
+                <h2 className="text-base font-bold text-foreground">
+                  Medicine Master ({pharmacyInventory.length})
+                </h2>
+                <AppTable
+                  data={pharmacyInventory}
+                  rowKey={(m) => m.id}
+                  columns={[
+                    { key: "name", header: "Medicine", render: (m) => <span className="font-bold">{m.name}</span> },
+                    { key: "gen", header: "Composition", render: (m) => m.generic },
+                    { key: "hsn", header: "HSN / GST", render: (m) => `${m.hsn} (${m.gstPercent}%)` },
+                    { key: "stock", header: "Stock", render: (m) => `${m.stock} ${m.form}` },
+                    { key: "mrp", header: "MRP", align: "right", render: (m) => money(m.mrp) },
+                  ]}
+                />
+              </div>
+            )}
+
+            {activeTile.id === "suppliers" && (
+              <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-3">
+                <h2 className="text-base font-bold text-foreground">
+                  Registered Suppliers ({suppliers.length})
+                </h2>
+                <AppTable
+                  data={suppliers}
+                  rowKey={(s) => s.id}
+                  columns={[
+                    { key: "name", header: "Supplier", render: (s) => <span className="font-bold">{s.name}</span> },
+                    { key: "cat", header: "Category", render: (s) => s.category },
+                    { key: "bal", header: "Payable", align: "right", render: (s) => money(s.payableAmount) },
+                  ]}
+                />
+              </div>
+            )}
+
+            {(activeTile.id === "product-groups" ||
+              activeTile.id === "product-categories" ||
+              activeTile.id === "stores") && (
+              <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-3 text-xs">
+                <h2 className="text-base font-bold text-foreground">
+                  {activeTile.title}
+                </h2>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                  {(activeTile.id === "product-groups"
+                    ? ["Medicines", "Surgical & Consumables", "Linen & Stationery"]
+                    : activeTile.id === "product-categories"
+                    ? ["Tablet", "Capsule", "Syrup", "Injection", "Gloves & Dressing"]
+                    : ["Main Pharmacy (Counter Sale)", "Main Store", "OT Store", "ICU", "Laboratory", "Ward Sub-Store"]
+                  ).map((label) => (
+                    <div
+                      key={label}
+                      className="flex items-center justify-between rounded-xl border border-border p-3 font-semibold text-foreground"
+                    >
+                      <span>{label}</span>
+                      <StatusBadge label="Active" tone="green" />
                     </div>
                   ))}
                 </div>
               </div>
-            </div>
-          </div>
-        )}
+            )}
 
-        {/* NUMBERING, SCHEDULE & CURRENCY */}
-        {activeTab === "numbering" && (
-          <div className="rounded-[20px] bg-card p-6 shadow-[var(--fy-shadow)] space-y-5 text-xs">
-            <FormSection title="Document prefixes, OPD slot window & currency" icon={<Hash className="h-4 w-4" />}>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                {(
-                  [
-                    { key: "uhidPrefix", label: "UHID Prefix" },
-                    { key: "tokenPrefix", label: "Token Prefix" },
-                    { key: "visitPrefix", label: "OPD Visit Prefix" },
-                    { key: "ipdPrefix", label: "IPD Prefix" },
-                    { key: "labPrefix", label: "Lab Order Prefix" },
-                    { key: "billPrefix", label: "Bill Prefix" },
-                    { key: "receiptPrefix", label: "Receipt Prefix" },
-                    { key: "currencySymbol", label: "Currency Symbol" },
-                  ] as const
-                ).map((f) => (
-                  <div key={f.key}>
-                    <label className="mb-1 block font-semibold text-[var(--fy-text)]">
-                      {f.label}
-                    </label>
-                    <Input
-                      className={inputCls}
-                      value={config[f.key]}
-                      onChange={(e) => updateConfig({ [f.key]: e.target.value })}
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-3">
-                <div>
-                  <label className="mb-1 block font-semibold text-[var(--fy-text)]">
-                    OPD Start Hour (0–23)
-                  </label>
-                  <Input
-                    type="number"
-                    min={0}
-                    max={23}
-                    className={inputCls}
-                    value={config.opdStartHour}
-                    onChange={(e) =>
-                      updateConfig({ opdStartHour: Number(e.target.value) || 9 })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-semibold text-[var(--fy-text)]">
-                    OPD End Hour (1–24)
-                  </label>
-                  <Input
-                    type="number"
-                    min={1}
-                    max={24}
-                    className={inputCls}
-                    value={config.opdEndHour}
-                    onChange={(e) =>
-                      updateConfig({ opdEndHour: Number(e.target.value) || 20 })
-                    }
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-semibold text-[var(--fy-text)]">
-                    Slot Interval (minutes)
-                  </label>
-                  <Input
-                    type="number"
-                    min={5}
-                    max={60}
-                    className={inputCls}
-                    value={config.opdSlotMinutes}
-                    onChange={(e) =>
-                      updateConfig({ opdSlotMinutes: Number(e.target.value) || 15 })
-                    }
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end">
-                <Button onClick={() => showToast("Numbering & schedule rules updated live")}>
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  <span>Apply configuration</span>
-                </Button>
-              </div>
-            </FormSection>
-          </div>
-        )}
-
-        {/* USERS & RBAC */}
-        {activeTab === "users" && (
-          <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[var(--fy-mark)]" />
-                <h3 className="text-sm font-bold text-foreground">
-                  Staff Users &amp; Roles ({staffUsers.length})
-                </h3>
-              </div>
-              <Button size="sm" onClick={() => setUserModal(true)}>
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add staff user</span>
-              </Button>
-            </div>
-
-            <AppTable
-              data={staffUsers}
-              rowKey={(u) => u.id}
-              columns={[
-                { key: "name", header: "Name", render: (u) => <span className="font-bold">{u.name}</span> },
-                { key: "email", header: "Login Email", render: (u) => u.email },
-                { key: "role", header: "Role", render: (u) => <StatusBadge label={u.role} tone="purple" /> },
-                { key: "dept", header: "Department", render: (u) => u.department },
-                {
-                  key: "st",
-                  header: "Status",
-                  render: (u) => (
-                    <StatusBadge
-                      label={u.active ? "Active" : "Suspended"}
-                      tone={u.active ? "green" : "red"}
-                    />
-                  ),
-                },
-                {
-                  key: "act",
-                  header: "Action",
-                  align: "right",
-                  render: (u) => (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => toggleStaffUserActive(u.id)}
-                    >
-                      {u.active ? "Suspend" : "Enable"}
-                    </Button>
-                  ),
-                },
-              ]}
-            />
-          </div>
-        )}
-
-        {/* APPEARANCE & BILINGUAL */}
-        {activeTab === "appearance" && (
-          <div className="rounded-[20px] bg-card p-6 shadow-[var(--fy-shadow)] space-y-6 text-xs">
-            <FormSection title="Fernly Theme & Accent Color" icon={<Palette className="h-4 w-4" />}>
-              <div className="flex flex-wrap items-center gap-4">
-                <div>
-                  <div className="mb-1.5 font-semibold text-foreground">Surface Mode</div>
-                  <div className="inline-flex rounded-full bg-muted p-1 font-semibold">
-                    {(["light", "dark"] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => {
-                          setTheme(m);
-                          updateConfig({ defaultTheme: m });
-                        }}
-                        className={`rounded-full px-4 py-1.5 capitalize transition ${
-                          theme === m ? "fy-primary text-[#f2f8f4]" : "text-muted-foreground"
-                        }`}
+            {(activeTile.id === "hospital-services" ||
+              activeTile.id === "service-prices" ||
+              activeTile.id === "opd-charges" ||
+              activeTile.id === "charge-heads" ||
+              activeTile.id === "payment-methods" ||
+              activeTile.id === "discount-rules") && (
+              <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-4">
+                <h2 className="text-base font-bold text-foreground">
+                  {activeTile.title}
+                </h2>
+                {activeTile.id === "payment-methods" ? (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
+                    {["Cash", "Card", "UPI", "Cheque"].map((mode) => (
+                      <div
+                        key={mode}
+                        className="flex items-center justify-between rounded-xl border border-border p-3 font-bold"
                       >
-                        {m}
-                      </button>
+                        <span>{mode}</span>
+                        <StatusBadge label="Enabled" tone="green" />
+                      </div>
                     ))}
                   </div>
-                </div>
+                ) : activeTile.id === "discount-rules" ? (
+                  <AppTable
+                    data={ROLE_PERMISSION_MATRIX}
+                    rowKey={(r) => r.role}
+                    columns={[
+                      { key: "role", header: "Role", render: (r) => <span className="font-bold">{r.role}</span> },
+                      { key: "max", header: "Max discount allowed", render: (r) => r.maxDiscount },
+                    ]}
+                  />
+                ) : (
+                  <AppTable
+                    data={BILLING_SERVICES_MASTER}
+                    rowKey={(s) => s.id}
+                    columns={[
+                      { key: "name", header: "Service", render: (s) => <span className="font-bold">{s.name}</span> },
+                      { key: "cat", header: "Charge head", render: (s) => s.category },
+                      { key: "gst", header: "GST %", render: (s) => `${s.gstPercent}%` },
+                      { key: "rate", header: "Standard tariff", align: "right", render: (s) => money(s.defaultRate) },
+                    ]}
+                  />
+                )}
+              </div>
+            )}
 
-                <div>
-                  <div className="mb-1.5 font-semibold text-foreground">Accent Mix (`--fy-a`)</div>
-                  <div className="flex items-center gap-2.5">
-                    {HMS_ACCENTS.map((a) => (
-                      <button
-                        key={a.id}
-                        type="button"
-                        onClick={() => {
-                          setAccent(a.id);
-                          updateConfig({ defaultAccent: a.id });
-                        }}
-                        className={`flex h-9 w-9 items-center justify-center rounded-full text-white transition ${
-                          accent === a.id ? "ring-2 ring-foreground ring-offset-2 ring-offset-card" : "opacity-80"
-                        }`}
-                        style={{ background: a.id }}
-                        title={a.label}
-                      >
-                        {accent === a.id && <Check className="h-4 w-4" />}
-                      </button>
-                    ))}
-                  </div>
+            {activeTile.id === "users" && (
+              <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-bold text-foreground">
+                    Staff Users ({staffUsers.length})
+                  </h2>
+                  <Button size="sm" onClick={() => setUserModal(true)}>
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add staff user</span>
+                  </Button>
                 </div>
+                <AppTable
+                  data={staffUsers}
+                  rowKey={(u) => u.id}
+                  columns={[
+                    { key: "name", header: "Name", render: (u) => <span className="font-bold">{u.name}</span> },
+                    { key: "email", header: "Login Email", render: (u) => u.email },
+                    { key: "role", header: "Role", render: (u) => <StatusBadge label={u.role} tone="purple" /> },
+                    { key: "dept", header: "Department", render: (u) => u.department },
+                    {
+                      key: "st",
+                      header: "Status",
+                      render: (u) => (
+                        <StatusBadge label={u.active ? "Active" : "Suspended"} tone={u.active ? "green" : "red"} />
+                      ),
+                    },
+                    {
+                      key: "act",
+                      header: "Action",
+                      align: "right",
+                      render: (u) => (
+                        <Button variant="secondary" size="sm" onClick={() => toggleStaffUserActive(u.id)}>
+                          {u.active ? "Suspend" : "Enable"}
+                        </Button>
+                      ),
+                    },
+                  ]}
+                />
+              </div>
+            )}
 
-                <div>
-                  <div className="mb-1.5 font-semibold text-foreground">Interface Language</div>
-                  <div className="inline-flex rounded-full bg-muted p-1 font-semibold">
-                    {(
-                      [
-                        { id: "en", label: "English" },
-                        { id: "mr", label: "मराठी" },
-                      ] as const
-                    ).map((l) => (
-                      <button
-                        key={l.id}
-                        type="button"
-                        onClick={() => {
-                          setLocale(l.id);
-                          updateConfig({ defaultLocale: l.id });
-                        }}
-                        className={`rounded-full px-4 py-1.5 transition ${
-                          locale === l.id ? "fy-primary text-[#f2f8f4]" : "text-muted-foreground"
-                        }`}
-                      >
-                        {l.label}
-                      </button>
-                    ))}
-                  </div>
+            {activeTile.id === "roles-permissions" && (
+              <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-4">
+                <h2 className="text-base font-bold text-foreground">
+                  Roles &amp; Permissions Matrix
+                </h2>
+                <AppTable
+                  data={ROLE_PERMISSION_MATRIX}
+                  rowKey={(r) => r.role}
+                  columns={[
+                    { key: "role", header: "Role", render: (r) => <StatusBadge label={r.role} tone="purple" /> },
+                    { key: "acc", header: "Modules & Permissions", render: (r) => r.access },
+                    { key: "disc", header: "Discount Ceiling", render: (r) => r.maxDiscount },
+                  ]}
+                />
+              </div>
+            )}
+
+            {activeTile.id === "audit-log" && (
+              <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)] space-y-4">
+                <h2 className="text-base font-bold text-foreground">
+                  System Audit Log
+                </h2>
+                <AppTable
+                  data={RECENT_ACTIVITY}
+                  rowKey={(a) => a.id}
+                  columns={[
+                    { key: "act", header: "Event", render: (a) => <span className="font-bold">{a.action}</span> },
+                    { key: "mod", header: "Module", render: (a) => a.module },
+                    { key: "det", header: "Detail", render: (a) => a.detail ?? "—" },
+                    { key: "actor", header: "Actor", render: (a) => a.actor },
+                    { key: "ts", header: "Timestamp", render: (a) => a.timestamp },
+                  ]}
+                />
+              </div>
+            )}
+
+            {activeTile.id === "backup-restore" && (
+              <div className="rounded-[20px] bg-card p-6 shadow-[var(--fy-shadow)] space-y-4 text-xs">
+                <h2 className="text-base font-bold text-foreground">
+                  Backup &amp; Restore
+                </h2>
+                <p className="text-muted-foreground">
+                  Export a complete JSON snapshot of hospital configuration, masters, prefixes, and live directory state.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Button onClick={downloadBackup} className="gap-2 rounded-xl">
+                    <DatabaseBackup className="h-4 w-4" />
+                    <span>Download HMS Backup JSON</span>
+                  </Button>
                 </div>
               </div>
-            </FormSection>
+            )}
           </div>
         )}
       </div>
@@ -695,6 +728,42 @@ export function SetupModule() {
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setUserModal(false)}>Cancel</Button>
               <Button type="submit">Create user</Button>
+            </div>
+          </form>
+        </AppFormModal>
+      )}
+
+      {/* Add Lab Test Modal */}
+      {labModal && (
+        <AppFormModal
+          open
+          onClose={() => setLabModal(false)}
+          title="Add lab test"
+          maxWidth="max-w-sm"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!labName.trim()) return;
+              addLabCatalogTest({
+                name: labName.trim(),
+                category: labCat,
+                sampleType: labSample,
+                price: Number(labPrice) || 400,
+              });
+              setLabName("");
+              setLabModal(false);
+              showToast(`Added ${labName} to Lab catalog`);
+            }}
+            className="space-y-3 p-5 text-xs"
+          >
+            <Input required value={labName} onChange={(e) => setLabName(e.target.value)} placeholder="Test name *" className={inputCls} />
+            <Input value={labCat} onChange={(e) => setLabCat(e.target.value)} placeholder="Category" className={inputCls} />
+            <Input value={labSample} onChange={(e) => setLabSample(e.target.value)} placeholder="Sample type" className={inputCls} />
+            <Input type="number" min={0} value={labPrice} onChange={(e) => setLabPrice(e.target.value)} placeholder="Charge" className={inputCls} />
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setLabModal(false)}>Cancel</Button>
+              <Button type="submit">Add test</Button>
             </div>
           </form>
         </AppFormModal>

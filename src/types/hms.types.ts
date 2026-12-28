@@ -1,4 +1,4 @@
-export type Locale = "en" | "mr";
+export type Locale = "en" | "hi" | "mr";
 export type ThemeMode = "light" | "dark";
 
 export type UserRole =
@@ -680,7 +680,13 @@ export interface BillingReportDef {
   description: string;
 }
 
-export type PharmacyStore = "Main Pharmacy" | "OT Store" | "Ward Sub-Store";
+export type PharmacyStore =
+  | "Main Pharmacy"
+  | "Main Store"
+  | "OT Store"
+  | "ICU"
+  | "Laboratory"
+  | "Ward Sub-Store";
 
 export interface PharmacyBatchItem {
   id: string;

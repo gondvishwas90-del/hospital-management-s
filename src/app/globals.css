@@ -44,6 +44,11 @@
   --fy-pop: 0 0 0 1px var(--border), 0 24px 60px -20px rgb(19 26 21 / 0.35);
   --fy-deep: color-mix(in srgb, var(--fy-950) 55%, #000);
   --fy-swirl: color-mix(in srgb, var(--fy-400) 22%, transparent);
+  --fy-on-accent: #f2f8f4;
+  --fy-radius-card: 20px;
+  --fy-radius-control: 12px;
+  --fy-font-family: var(--font-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --fy-font-weight: 400;
 }
 
 .fy-dark {
@@ -77,9 +82,15 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans);
+  font-family: var(--fy-font-family);
+  font-weight: var(--fy-font-weight);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+}
+
+.fy-root {
+  font-family: var(--fy-font-family);
+  font-weight: var(--fy-font-weight);
 }
 
 .fy-focus:focus-visible {
@@ -98,7 +109,7 @@ body {
 }
 
 .fy-primary {
-  color: #f2f8f4;
+  color: var(--fy-on-accent);
   background: linear-gradient(180deg, var(--fy-700), var(--fy-950));
 }
 .fy-primary:hover {
@@ -188,4 +199,163 @@ body {
   height: 10px;
   transform: translateX(-50%);
   background: var(--fy-hatch);
+}
+
+/* =====================================================================
+ * Global General Preferences Engine (Applied across entire HMS)
+ * ===================================================================== */
+
+/* Workspace background overrides & patterns */
+html[data-bg-mode="solid"] .fy-root,
+html[data-bg-mode="custom"] .fy-root {
+  background-color: var(--fy-bg-override, var(--background)) !important;
+}
+html[data-bg-mode="pattern"][data-bg-pattern="dots"] .fy-root {
+  background-image: radial-gradient(color-mix(in srgb, var(--fy-700) 18%, transparent) 1.25px, transparent 1.25px);
+  background-size: 18px 18px;
+}
+html[data-bg-mode="pattern"][data-bg-pattern="grid"] .fy-root {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 70%, transparent) 1px, transparent 1px);
+  background-size: 26px 26px;
+}
+html[data-bg-mode="pattern"][data-bg-pattern="diagonal"] .fy-root {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--fy-700) 7%, transparent) 0 2px,
+    transparent 2px 14px
+  );
+}
+html[data-bg-mode="image"] .fy-root {
+  background-image: var(--fy-bg-image);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
+/* Transparent sidebar */
+html[data-sidebar-transparent="true"] .fy-shell-sidebar {
+  background: color-mix(in srgb, var(--muted) 72%, transparent) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+/* Global Border Radius presets */
+html[data-radius="sharp"] .fy-root [class*="rounded-[20px]"],
+html[data-radius="sharp"] .fy-root [class*="rounded-[22px]"],
+html[data-radius="sharp"] .fy-root [class*="rounded-[26px]"],
+html[data-radius="sharp"] .fy-root [class*="rounded-2xl"],
+html[data-radius="sharp"] .fy-root [class*="rounded-xl"] {
+  border-radius: 4px !important;
+}
+html[data-radius="small"] .fy-root [class*="rounded-[20px]"],
+html[data-radius="small"] .fy-root [class*="rounded-[22px]"],
+html[data-radius="small"] .fy-root [class*="rounded-[26px]"],
+html[data-radius="small"] .fy-root [class*="rounded-2xl"] {
+  border-radius: 10px !important;
+}
+html[data-radius="medium"] .fy-root [class*="rounded-[20px]"],
+html[data-radius="medium"] .fy-root [class*="rounded-[22px]"],
+html[data-radius="medium"] .fy-root [class*="rounded-[26px]"] {
+  border-radius: 16px !important;
+}
+
+/* Card appearance presets */
+html[data-card-style="flat"] .fy-root .bg-card {
+  box-shadow: none !important;
+}
+html[data-card-style="bordered"] .fy-root .bg-card {
+  box-shadow: 0 0 0 1px var(--border) !important;
+}
+
+/* Button appearance overrides */
+html[data-button-style="outline"] .fy-root button.fy-primary:not([data-keep-solid]) {
+  background: var(--card) !important;
+  color: var(--fy-text) !important;
+  box-shadow: inset 0 0 0 1.5px var(--fy-700) !important;
+}
+html[data-button-style="soft"] .fy-root button.fy-primary:not([data-keep-solid]) {
+  background: var(--fy-soft) !important;
+  color: var(--fy-text) !important;
+  box-shadow: none !important;
+}
+
+/* Interface Density */
+html[data-density="compact"] .fy-root .bg-card[class*="p-5"],
+html[data-density="compact"] .fy-root .bg-card[class*="p-6"] {
+  padding: 0.85rem !important;
+}
+html[data-density="comfortable"] .fy-root .bg-card[class*="p-5"] {
+  padding: 1.6rem !important;
+}
+
+/* Input & Dropdown Component Styling */
+html[data-input-style="outlined"] .fy-root input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+html[data-input-style="outlined"] .fy-root textarea {
+  background: transparent !important;
+  border: 1.5px solid var(--border) !important;
+}
+html[data-input-style="filled"] .fy-root input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+html[data-input-style="filled"] .fy-root textarea {
+  background: var(--muted) !important;
+  border-color: transparent !important;
+}
+html[data-dropdown-style="outlined"] .fy-root select {
+  background: transparent !important;
+  border: 1.5px solid var(--border) !important;
+}
+html[data-dropdown-style="filled"] .fy-root select {
+  background: var(--muted) !important;
+  border-color: transparent !important;
+}
+
+/* Checkbox style */
+html[data-checkbox-style="square"] .fy-root input[type="checkbox"] {
+  border-radius: 2px !important;
+}
+html[data-checkbox-style="rounded"] .fy-root input[type="checkbox"] {
+  border-radius: 6px !important;
+}
+
+/* Divider style */
+html[data-divider-style="none"] .fy-root .divide-y > :not(:first-child) {
+  border-top-width: 0 !important;
+}
+html[data-divider-style="visible"] .fy-root .divide-y > :not(:first-child),
+html[data-divider-style="visible"] .fy-root .border-b {
+  border-color: color-mix(in srgb, var(--foreground) 22%, transparent) !important;
+}
+
+/* Modal radius */
+html[data-modal-style="standard"] .fy-root [role="dialog"] > div {
+  border-radius: 12px !important;
+}
+
+/* Accessibility modes */
+html[data-high-contrast="true"] .fy-root {
+  --border: color-mix(in srgb, var(--foreground) 42%, transparent);
+  --muted-foreground: color-mix(in srgb, var(--foreground) 85%, transparent);
+}
+html[data-high-contrast="true"] .fy-dark {
+  --background: #000000;
+  --muted: #0b0f0c;
+  --card: #121814;
+  --foreground: #ffffff;
+  --border: #637568;
+}
+html[data-enhanced-focus="true"] .fy-root *:focus-visible {
+  outline: 3px solid var(--fy-600) !important;
+  outline-offset: 2px !important;
+}
+html[data-color-blind="true"] .fy-root {
+  --fy-amber: #9a5200;
+  --fy-rose: #9f1239;
+}
+html[data-reduced-motion="true"] .fy-root *,
+html[data-reduced-motion="true"] .fy-root *::before,
+html[data-reduced-motion="true"] .fy-root *::after {
+  animation-duration: 0.01ms !important;
+  transition-duration: 0.01ms !important;
 }

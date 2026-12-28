@@ -5,10 +5,24 @@ import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useHms } from "@/contexts/hms-context";
+import { usePreferences } from "@/contexts/preferences-context";
 
 export default function LoginPage() {
   const router = useRouter();
   const { setSignedOut, theme, accent, config } = useHms();
+  const { effectivePrefs, getLastRoute } = usePreferences();
+
+  const handleSignIn = () => {
+    setSignedOut(false);
+    const { defaultLandingPage, customLandingRoute } = effectivePrefs.layout;
+    if (defaultLandingPage === "last-opened") {
+      router.push(getLastRoute());
+    } else if (defaultLandingPage === "custom" && customLandingRoute) {
+      router.push(customLandingRoute);
+    } else {
+      router.push("/dashboard");
+    }
+  };
 
   return (
     <div
@@ -28,13 +42,7 @@ export default function LoginPage() {
         <p className="mt-5 text-sm text-muted-foreground">
           Sign in as <span className="font-semibold text-foreground">{config.adminEmail}</span> ({config.adminRole}).
         </p>
-        <Button
-          className="mt-5 h-11 w-full text-sm"
-          onClick={() => {
-            setSignedOut(false);
-            router.push("/dashboard");
-          }}
-        >
+        <Button className="mt-5 h-11 w-full text-sm" onClick={handleSignIn}>
           Sign in to Dashboard
         </Button>
       </div>

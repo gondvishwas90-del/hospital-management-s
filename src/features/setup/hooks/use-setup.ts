@@ -17,12 +17,15 @@ export function useSetup() {
     staffUsers,
     rxTemplates,
     labCatalog,
+    pharmacyInventory,
+    suppliers,
     wardPatients,
     addDepartment,
     toggleDepartmentActive,
     addDoctorProfile,
     addStaffUser,
     toggleStaffUserActive,
+    addLabCatalogTest,
   } = useHms();
 
   return {
@@ -39,11 +42,14 @@ export function useSetup() {
     staffUsers,
     rxTemplates,
     labCatalog,
+    pharmacyInventory,
+    suppliers,
     wardPatients,
     addDepartment,
     toggleDepartmentActive,
     addDoctorProfile,
     addStaffUser,
     toggleStaffUserActive,
+    addLabCatalogTest,
   };
 }

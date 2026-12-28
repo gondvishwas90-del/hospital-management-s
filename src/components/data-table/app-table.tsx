@@ -3,6 +3,7 @@
 import React from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { usePreferences } from "@/contexts/preferences-context";
 import { cn } from "@/lib/utils";
 
 export interface AppTableColumn<T> {
@@ -40,6 +41,17 @@ export function AppTable<T>({
   minWidthClass?: string;
   className?: string;
 }) {
+  const { effectivePrefs } = usePreferences();
+  const { tableStyle } = effectivePrefs.components;
+  const {
+    rowHeight,
+    stickyHeader,
+    showRowNumbers,
+    defaultSortOrder,
+    compactColumns,
+    rowsPerPage,
+  } = effectivePrefs.tables;
+
   if (loading) {
     return (
       <div className={cn("space-y-2.5", className)}>
@@ -59,18 +71,55 @@ export function AppTable<T>({
     );
   }
 
+  const orderedData = defaultSortOrder === "asc" ? [...data].reverse() : data;
+  const visibleData =
+    orderedData.length > rowsPerPage ? orderedData.slice(0, rowsPerPage) : orderedData;
+
+  const visibleColumns =
+    compactColumns && columns.length > 5
+      ? [...columns.slice(0, 4), columns[columns.length - 1]]
+      : columns;
+
   const allSelected =
     selectable &&
-    data.length > 0 &&
-    data.every((row) => selectedKeys?.has(rowKey(row)));
+    visibleData.length > 0 &&
+    visibleData.every((row) => selectedKeys?.has(rowKey(row)));
+
+  const cellPadY =
+    rowHeight === "small"
+      ? "py-1.5"
+      : rowHeight === "large"
+      ? "py-4"
+      : "py-3";
+
+  const borderTableCls =
+    tableStyle === "bordered"
+      ? "border border-border rounded-xl [&_td]:border-r [&_td]:border-border/60 [&_th]:border-r [&_th]:border-border/60 [&_td:last-child]:border-r-0 [&_th:last-child]:border-r-0"
+      : "";
 
   return (
-    <div className={cn("overflow-x-auto", className)}>
+    <div
+      className={cn(
+        "overflow-x-auto",
+        stickyHeader && "max-h-[70vh] overflow-y-auto",
+        borderTableCls,
+        className
+      )}
+    >
       <table className={cn("w-full text-left text-xs", minWidthClass)}>
-        <thead>
-          <tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <thead
+          className={cn(
+            stickyHeader && "sticky top-0 z-10 bg-card shadow-[0_1px_0_var(--border)]"
+          )}
+        >
+          <tr
+            className={cn(
+              "text-[11px] font-semibold uppercase tracking-wider text-muted-foreground",
+              tableStyle === "minimal" ? "" : "border-b border-border"
+            )}
+          >
             {selectable && (
-              <th className="w-9 py-2.5 pr-3">
+              <th className="w-9 py-2.5 pl-2 pr-3">
                 <input
                   type="checkbox"
                   checked={Boolean(allSelected)}
@@ -80,11 +129,12 @@ export function AppTable<T>({
                 />
               </th>
             )}
-            {columns.map((col) => (
+            {showRowNumbers && <th className="w-10 py-2.5 pl-2 pr-2">#</th>}
+            {visibleColumns.map((col) => (
               <th
                 key={col.key}
                 className={cn(
-                  "py-2.5 pr-4 last:pr-0",
+                  "py-2.5 px-2.5 first:pl-3 last:pr-3",
                   col.align === "center" && "text-center",
                   col.align === "right" && "text-right",
                   col.className
@@ -95,13 +145,17 @@ export function AppTable<T>({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-border/70">
-          {data.map((row) => {
+        <tbody
+          className={cn(
+            tableStyle === "minimal" ? "" : "divide-y divide-border/70"
+          )}
+        >
+          {visibleData.map((row, idx) => {
             const key = rowKey(row);
             return (
               <tr key={key} className="hover:bg-muted/60">
                 {selectable && (
-                  <td className="py-3 pr-3">
+                  <td className={cn(cellPadY, "pl-2 pr-3")}>
                     <input
                       type="checkbox"
                       checked={Boolean(selectedKeys?.has(key))}
@@ -111,11 +165,17 @@ export function AppTable<T>({
                     />
                   </td>
                 )}
-                {columns.map((col) => (
+                {showRowNumbers && (
+                  <td className={cn(cellPadY, "pl-2 pr-2 text-muted-foreground")}>
+                    {idx + 1}
+                  </td>
+                )}
+                {visibleColumns.map((col) => (
                   <td
                     key={col.key}
                     className={cn(
-                      "py-3 pr-4 last:pr-0",
+                      cellPadY,
+                      "px-2.5 first:pl-3 last:pr-3",
                       col.align === "center" && "text-center",
                       col.align === "right" && "text-right",
                       col.className

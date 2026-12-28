@@ -51,14 +51,18 @@ import {
 } from "lucide-react";
 import { E_OUT } from "@/components/ui/fernly-primitives";
 import { HMS_ACCENTS, useHms } from "@/contexts/hms-context";
+import { usePreferences } from "@/contexts/preferences-context";
 import {
   getNavLabel,
   NAV_ITEMS,
   STATUS_BELL_ITEMS,
   translate,
 } from "@/lib/constants/hms-constants";
-import { DISPLAY_DATE } from "@/lib/date-utils";
-import { makeInitials } from "@/lib/utils";
+import {
+  formatDateWithPreference,
+  TODAY_ISO,
+} from "@/lib/date-utils";
+import { makeInitials, maskContactValue } from "@/lib/utils";
 import type { NavItemId, StatusBellItem } from "@/types/hms.types";
 import { HmsModals } from "./hms-modals";
 
@@ -167,6 +171,36 @@ export function HmsShell({
     setSignedOut,
     encounters,
   } = useHms();
+  const { effectivePrefs, updateSection, recordLastRoute } = usePreferences();
+
+  useEffect(() => {
+    recordLastRoute(pathname);
+  }, [pathname, recordLastRoute]);
+
+  const effectiveSidebarCollapsed =
+    effectivePrefs.layout.navStyle === "icon-only" ||
+    effectivePrefs.layout.sidebarBehavior === "collapsed" ||
+    sidebarCollapsed;
+
+  const showNavText =
+    effectivePrefs.layout.navStyle !== "icon-only" && !effectiveSidebarCollapsed;
+
+  const widthClassMap = {
+    compact: "max-w-[1180px]",
+    standard: "max-w-[1440px]",
+    wide: "max-w-[100rem]",
+    full: "max-w-none",
+  } as const;
+  const maxWidthClass = widthClassMap[effectivePrefs.layout.contentWidth];
+  const sidebarOnRight = effectivePrefs.layout.sidebarPosition === "right";
+  const displayEmail = maskContactValue(
+    config.adminEmail,
+    effectivePrefs.security.maskSensitiveContact
+  );
+  const formattedHeaderDate = formatDateWithPreference(
+    TODAY_ISO,
+    effectivePrefs.regional.dateFormat
+  );
 
   const [openMenu, setOpenMenu] = useState<"help" | "status" | "user" | null>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -195,7 +229,7 @@ export function HmsShell({
       runRail(rail, { y }, { duration: 0.45, ease: [0.65, 0, 0.35, 1] });
     }
     lastRailY.current = y;
-  }, [activeNav, reduce, runRail, railScope, sidebarCollapsed]);
+  }, [activeNav, reduce, runRail, railScope, effectiveSidebarCollapsed]);
 
   const rootStyle = { "--fy-a": accent } as React.CSSProperties;
   const dark = theme === "dark";
@@ -239,7 +273,7 @@ export function HmsShell({
   const totalBellCount = 67;
 
   const renderSidebarBody = (isMobile = false) => (
-    <div className="fy-scroll flex h-full flex-col overflow-y-auto overscroll-contain rounded-[26px] bg-muted pb-4 pt-5 text-foreground">
+    <div className="fy-scroll fy-shell-sidebar flex h-full flex-col overflow-y-auto overscroll-contain rounded-[26px] bg-muted pb-4 pt-5 text-foreground">
       {/* Brand */}
       <div className="flex items-center justify-between px-6">
         <Link
@@ -250,7 +284,7 @@ export function HmsShell({
           <div className="fy-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] shadow-xs">
             <Plus className="h-5 w-5 stroke-[2.8]" />
           </div>
-          {(!sidebarCollapsed || isMobile) && (
+          {(showNavText || isMobile) && (
             <span className="truncate text-[21px] font-semibold tracking-[-0.03em] text-foreground">
               {config.hospitalName}
             </span>
@@ -270,7 +304,7 @@ export function HmsShell({
 
       {/* Nav Groups with Animated Rail */}
       <div className="relative mt-7 flex-1">
-        {!isMobile && !sidebarCollapsed && (
+        {!isMobile && showNavText && (
           <span
             ref={railScope}
             aria-hidden="true"
@@ -283,7 +317,7 @@ export function HmsShell({
           { id: "general", label: "General", items: generalNav },
         ].map((group, gi) => (
           <nav key={group.id} className={gi > 0 ? "mt-5" : ""} aria-label={group.label}>
-            {(!sidebarCollapsed || isMobile) && (
+            {(showNavText || isMobile) && (
               <p className="px-6 pb-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--fy-faint)]">
                 {group.label}
               </p>
@@ -305,12 +339,12 @@ export function HmsShell({
                       href={item.href}
                       onClick={() => isMobile && setMobileMenuOpen(false)}
                       title={
-                        sidebarCollapsed && !isMobile
+                        !showNavText && !isMobile
                           ? getNavLabel(locale, item.id)
                           : undefined
                       }
                       className={`fy-focus-in relative flex items-center gap-3.5 py-2.5 text-[14.5px] transition-colors duration-200 ${
-                        sidebarCollapsed && !isMobile
+                        !showNavText && !isMobile
                           ? "justify-center px-2"
                           : "px-6"
                       } ${
@@ -324,7 +358,7 @@ export function HmsShell({
                           isActive ? "text-[var(--fy-mark)]" : ""
                         }`}
                       />
-                      {(!sidebarCollapsed || isMobile) && (
+                      {(showNavText || isMobile) && (
                         <>
                           <span className="truncate">{getNavLabel(locale, item.id)}</span>
                           {item.id === "reception" && (
@@ -344,7 +378,7 @@ export function HmsShell({
       </div>
 
       {/* Bottom Fernly Swirl Card */}
-      {(!sidebarCollapsed || isMobile) && (
+      {(showNavText || isMobile) && (
         <div className="fy-swirl mx-4 mt-4 rounded-[20px] px-4 pb-4 pt-[18px]">
           <span className="grid h-7 w-7 place-items-center rounded-full bg-[#eef6f1] text-[#071a10]">
             <Flag className="h-3.5 w-3.5" strokeWidth={2} />
@@ -380,16 +414,20 @@ export function HmsShell({
   ];
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={effectivePrefs.accessibility.reducedMotion ? "always" : "user"}>
       <div
         className={`fy-root ${dark ? "fy-dark" : ""} min-h-screen w-full bg-background text-foreground`}
         style={rootStyle}
       >
-        <div className="mx-auto flex min-h-[100dvh] w-full max-w-[100rem] gap-[14px] p-2.5 sm:p-[14px] lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
+        <div
+          className={`mx-auto flex min-h-[100dvh] w-full ${maxWidthClass} gap-[14px] p-2.5 sm:p-[14px] lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden ${
+            sidebarOnRight ? "lg:flex-row-reverse" : ""
+          }`}
+        >
           {/* Desktop Floating Sidebar */}
           <aside
             className={`hidden shrink-0 transition-all duration-200 lg:block ${
-              sidebarCollapsed ? "w-[82px]" : "w-[238px] xl:w-[254px]"
+              !showNavText ? "w-[82px]" : "w-[238px] xl:w-[254px]"
             }`}
           >
             <div className="h-full">{renderSidebarBody(false)}</div>
@@ -461,7 +499,7 @@ export function HmsShell({
               <div ref={popoverRef} className="relative ml-auto flex items-center gap-1.5 sm:gap-2.5">
                 <div className="hidden items-center gap-2 rounded-full bg-card px-3.5 py-2 text-xs font-semibold text-foreground md:flex">
                   <Calendar className="h-3.5 w-3.5 text-[var(--fy-mark)]" />
-                  <span>{DISPLAY_DATE}</span>
+                  <span>{formattedHeaderDate}</span>
                 </div>
 
                 <div
@@ -474,7 +512,11 @@ export function HmsShell({
                 {/* Light/Dark Theme Toggle */}
                 <button
                   type="button"
-                  onClick={toggleTheme}
+                  onClick={() => {
+                    const next = dark ? "light" : "dark";
+                    toggleTheme();
+                    updateSection("appearance", { themeMode: next });
+                  }}
                   aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
                   className="fy-focus grid h-10 w-10 shrink-0 place-items-center rounded-full bg-card text-foreground transition hover:-translate-y-0.5"
                 >
@@ -550,12 +592,15 @@ export function HmsShell({
                       <div className="px-4 py-1.5 text-[11px] font-bold tracking-wider text-muted-foreground">
                         ACCENT THEME
                       </div>
-                      <div className="flex items-center gap-2 px-4 py-1.5">
+                      <div className="flex flex-wrap items-center gap-2 px-4 py-1.5">
                         {HMS_ACCENTS.map((a) => (
                           <button
                             key={a.id}
                             type="button"
-                            onClick={() => setAccent(a.id)}
+                            onClick={() => {
+                              setAccent(a.id);
+                              updateSection("appearance", { accentHex: a.id });
+                            }}
                             title={a.label}
                             className={`flex h-7 w-7 items-center justify-center rounded-full text-white transition ${
                               accent === a.id
@@ -573,34 +618,32 @@ export function HmsShell({
                       <div className="px-4 py-1.5 text-[11px] font-bold tracking-wider text-muted-foreground">
                         {translate(locale, "help.language")}
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLocale("en");
-                          setOpenMenu(null);
-                        }}
-                        className="flex w-full items-center justify-between px-4 py-2 text-sm text-foreground transition hover:bg-muted"
-                      >
-                        <span className="flex items-center gap-3">
-                          <Languages className="h-4 w-4 text-[var(--fy-mark)]" />
-                          <span>English</span>
-                        </span>
-                        {locale === "en" && <Check className="h-4 w-4 text-[var(--fy-mark)]" />}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLocale("mr");
-                          setOpenMenu(null);
-                        }}
-                        className="flex w-full items-center justify-between px-4 py-2 text-sm text-foreground transition hover:bg-muted"
-                      >
-                        <span className="flex items-center gap-3">
-                          <Languages className="h-4 w-4 text-[var(--fy-mark)]" />
-                          <span>मराठी</span>
-                        </span>
-                        {locale === "mr" && <Check className="h-4 w-4 text-[var(--fy-mark)]" />}
-                      </button>
+                      {(
+                        [
+                          { id: "en", label: "English" },
+                          { id: "hi", label: "हिन्दी" },
+                          { id: "mr", label: "मराठी" },
+                        ] as const
+                      ).map((lang) => (
+                        <button
+                          key={lang.id}
+                          type="button"
+                          onClick={() => {
+                            setLocale(lang.id);
+                            updateSection("regional", { language: lang.id });
+                            setOpenMenu(null);
+                          }}
+                          className="flex w-full items-center justify-between px-4 py-2 text-sm text-foreground transition hover:bg-muted"
+                        >
+                          <span className="flex items-center gap-3">
+                            <Languages className="h-4 w-4 text-[var(--fy-mark)]" />
+                            <span>{lang.label}</span>
+                          </span>
+                          {locale === lang.id && (
+                            <Check className="h-4 w-4 text-[var(--fy-mark)]" />
+                          )}
+                        </button>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -618,9 +661,11 @@ export function HmsShell({
                     aria-label="Operational status alerts"
                   >
                     <Bell className="h-4 w-4" />
-                    <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[22px] items-center justify-center rounded-full bg-[var(--fy-rose)] px-1 text-[10px] font-bold text-white shadow-[0_0_0_2px_var(--muted)]">
-                      {totalBellCount}
-                    </span>
+                    {effectivePrefs.notifications.inAppAlerts && (
+                      <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[22px] items-center justify-center rounded-full bg-[var(--fy-rose)] px-1 text-[10px] font-bold text-white shadow-[0_0_0_2px_var(--muted)]">
+                        {totalBellCount}
+                      </span>
+                    )}
                   </button>
 
                   {openMenu === "status" && (
@@ -661,30 +706,47 @@ export function HmsShell({
                     onClick={() => setOpenMenu((m) => (m === "user" ? null : "user"))}
                     className="fy-focus flex items-center gap-2.5 rounded-full py-0.5 pl-0.5 pr-1.5 transition hover:bg-card"
                   >
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#cdeccf] text-xs font-bold text-[#131a15]">
-                      {makeInitials(config.adminName)}
-                    </div>
+                    {effectivePrefs.profile.avatarDataUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={effectivePrefs.profile.avatarDataUrl}
+                        alt={config.adminName}
+                        className="h-10 w-10 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#cdeccf] text-xs font-bold text-[#131a15]">
+                        {makeInitials(config.adminName)}
+                      </div>
+                    )}
                     <div className="hidden text-left xl:block">
                       <div className="text-[13px] font-semibold leading-tight text-foreground">
                         {config.adminName}
                       </div>
                       <div className="text-[11px] leading-tight text-muted-foreground">
-                        {config.adminEmail}
+                        {displayEmail}
                       </div>
                     </div>
                     <ChevronDown className="hidden h-4 w-4 text-muted-foreground sm:block" />
                   </button>
 
                   {openMenu === "user" && (
-                    <div className="absolute right-0 mt-2 w-60 overflow-hidden rounded-[20px] bg-card py-2 shadow-[var(--fy-pop)]">
+                    <div className="absolute right-0 mt-2 w-64 overflow-hidden rounded-[20px] bg-card py-2 shadow-[var(--fy-pop)]">
                       <div className="border-b border-border px-4 py-2.5">
                         <div className="text-sm font-bold text-foreground">
                           {config.adminName}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {config.adminEmail} · {config.adminRole}
+                          {displayEmail} · {config.adminRole}
                         </div>
                       </div>
+                      <Link
+                        href="/dashboard/preferences"
+                        onClick={() => setOpenMenu(null)}
+                        className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-foreground transition hover:bg-muted"
+                      >
+                        <SlidersHorizontal className="h-4 w-4 text-[var(--fy-mark)]" />
+                        <span>Profile &amp; Settings</span>
+                      </Link>
                       <button
                         type="button"
                         onClick={() => {

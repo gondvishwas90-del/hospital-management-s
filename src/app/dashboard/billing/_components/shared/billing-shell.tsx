@@ -27,6 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { HmsModals } from "@/app/dashboard/_components/hms-modals";
+import { usePreferences } from "@/contexts/preferences-context";
 import { useBilling } from "@/features/billing/hooks/use-billing";
 import type { BillingScreenId, MoneyInOutTab } from "@/features/billing/types/billing.types";
 import { makeInitials } from "@/lib/utils";
@@ -90,9 +91,23 @@ export function BillingShell({
   children: React.ReactNode;
 }) {
   const { config, theme, accent } = useBilling();
-  const [collapsed, setCollapsed] = useState(activeScreen === "new-bill");
+  const { effectivePrefs } = usePreferences();
+  const [collapsed, setCollapsed] = useState(
+    activeScreen === "new-bill" ||
+      effectivePrefs.layout.sidebarBehavior === "collapsed" ||
+      effectivePrefs.layout.navStyle === "icon-only"
+  );
   const [moreOpen, setMoreOpen] = useState(true);
   const [navSearch, setNavSearch] = useState("");
+  const widthMap = {
+    compact: "max-w-[1180px]",
+    standard: "max-w-[1440px]",
+    wide: "max-w-[100rem]",
+    full: "max-w-none",
+  } as const;
+  const maxWidthClass = widthMap[effectivePrefs.layout.contentWidth];
+  const sidebarOnRight = effectivePrefs.layout.sidebarPosition === "right";
+  const showLabel = !collapsed && effectivePrefs.layout.navStyle !== "icon-only";
 
   const q = navSearch.trim().toLowerCase();
   const filteredPrimary = PRIMARY_ITEMS.filter(
@@ -107,14 +122,18 @@ export function BillingShell({
       className={`fy-root ${theme === "dark" ? "fy-dark" : ""} min-h-screen w-full bg-background text-foreground`}
       style={{ "--fy-a": accent } as React.CSSProperties}
     >
-      <div className="mx-auto flex min-h-[100dvh] w-full max-w-[100rem] gap-[14px] p-2.5 sm:p-[14px] lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
+      <div
+        className={`mx-auto flex min-h-[100dvh] w-full ${maxWidthClass} gap-[14px] p-2.5 sm:p-[14px] lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden ${
+          sidebarOnRight ? "lg:flex-row-reverse" : ""
+        }`}
+      >
         {/* Dedicated Billing & Accounts Left Sidebar */}
         <aside
           className={`hidden shrink-0 transition-all duration-200 lg:block ${
-            collapsed ? "w-[82px]" : "w-[248px]"
+            !showLabel ? "w-[82px]" : "w-[248px]"
           }`}
         >
-          <div className="fy-scroll flex h-full flex-col overflow-y-auto overscroll-contain rounded-[26px] bg-muted pb-4 pt-5">
+          <div className="fy-scroll fy-shell-sidebar flex h-full flex-col overflow-y-auto overscroll-contain rounded-[26px] bg-muted pb-4 pt-5">
             <div className="flex items-center justify-between gap-2 px-5">
               <div className="flex items-center gap-3 overflow-hidden">
                 <div className="fy-primary flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px]">
