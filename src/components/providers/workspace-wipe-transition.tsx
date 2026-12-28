@@ -51,7 +51,7 @@ interface WipeState {
   instantCover: boolean;
 }
 
-const EASE_CINEMA: [number, number, number, number] = [0.16, 1, 0.3, 1];
+const EASE_WIPE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 export function WorkspaceWipeTransition() {
   const pathname = usePathname();
@@ -90,11 +90,11 @@ export function WorkspaceWipeTransition() {
       }, 0);
       const tFade = window.setTimeout(() => {
         setWipe((curr) => (curr ? { ...curr, phase: "fade-out" } : null));
-      }, 820);
+      }, 680);
       const tDone = window.setTimeout(() => {
         activeWipeRef.current = false;
         setWipe(null);
-      }, 1360);
+      }, 1140);
       timersRef.current.push(tShow, tFade, tDone);
     }
   }, [effectivePrefs.accessibility.reducedMotion, pathname]);
@@ -122,7 +122,7 @@ export function WorkspaceWipeTransition() {
       const cleanTarget = href.split("?")[0];
       if (cleanTarget === pathname) return;
 
-      // Trigger cinematic splash only when entering Pharmacy, Billing, Laboratory, or Settings.
+      // Only trigger splash wipe when entering Pharmacy, Billing, Laboratory, or Settings.
       // Exiting back to /dashboard navigates directly with no curtain overlay.
       const targetMeta = getWipeMeta(cleanTarget);
       if (!targetMeta) return;
@@ -137,21 +137,21 @@ export function WorkspaceWipeTransition() {
         instantCover: false,
       });
 
-      // Switch routes invisibly after the curved curtain covers 100% of the screen
+      // Switch route invisibly while the sweeping curtain covers 100% of the screen
       const tPush = window.setTimeout(() => {
         lastPathnameRef.current = cleanTarget;
         router.push(href);
-      }, 660);
+      }, 760);
 
-      // Dissolve with a gentle lens zoom once the progress bar reaches 100%
+      // Once progress bar finishes, fade out cleanly over the rendered workspace
       const tFade = window.setTimeout(() => {
         setWipe((curr) => (curr ? { ...curr, phase: "fade-out" } : null));
-      }, 1180);
+      }, 1150);
 
       const tEnd = window.setTimeout(() => {
         activeWipeRef.current = false;
         setWipe(null);
-      }, 1720);
+      }, 1620);
 
       timersRef.current.push(tPush, tFade, tEnd);
     };
@@ -164,122 +164,103 @@ export function WorkspaceWipeTransition() {
   return (
     <AnimatePresence>
       {wipe && (
-        <motion.div
+        <div
           key={`open-${wipe.targetPath}`}
           aria-hidden="true"
-          initial={{
-            clipPath: wipe.instantCover
-              ? "ellipse(135% 150% at 0% 50%)"
-              : "ellipse(0% 150% at 0% 50%)",
-            opacity: 1,
-            scale: 1,
-          }}
-          animate={{
-            clipPath: "ellipse(135% 150% at 0% 50%)",
-            opacity: wipe.phase === "fade-out" ? 0 : 1,
-            scale: wipe.phase === "fade-out" ? 1.03 : 1,
-          }}
-          exit={{ opacity: 0, transition: { duration: 0.25 } }}
-          transition={
-            wipe.phase === "wipe-in"
-              ? {
-                  clipPath: { duration: 0.68, ease: EASE_CINEMA },
-                  opacity: { duration: 0.18 },
-                  scale: { duration: 0.68, ease: EASE_CINEMA },
-                }
-              : {
-                  opacity: { duration: 0.52, ease: "easeInOut" },
-                  scale: { duration: 0.52, ease: "easeOut" },
-                }
-          }
-          className="pointer-events-auto fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden"
-          style={{
-            background:
-              "linear-gradient(112deg, #001317 0%, #002429 44%, color-mix(in srgb, var(--fy-a, #00bcd5) 34%, #002429) 100%)",
-          }}
+          className="pointer-events-auto fixed inset-0 z-[100]"
         >
-          {/* Ambient studio glow */}
-          <motion.div
-            initial={{ opacity: 0.35, scale: 0.82 }}
-            animate={{ opacity: [0.45, 0.72, 0.55], scale: 1.08 }}
-            transition={{ duration: 1.3, ease: "easeOut" }}
-            className="pointer-events-none absolute h-[460px] w-[460px] rounded-full blur-3xl"
-            style={{
-              background:
-                "radial-gradient(circle, color-mix(in srgb, var(--fy-a, #00bcd5) 28%, transparent) 0%, transparent 70%)",
-            }}
-          />
-
-          {/* Subtle expanding concentric halo ring */}
-          <motion.div
-            initial={{ opacity: 0.28, scale: 0.75 }}
-            animate={{ opacity: 0, scale: 1.7 }}
-            transition={{ duration: 1.25, ease: EASE_CINEMA }}
-            className="pointer-events-none absolute h-40 w-40 rounded-full border border-[#b3f6ff]/25"
-          />
-
-          <div className="relative flex flex-col items-center text-center">
-            {/* Glowing emblem with specular shimmer */}
+          {/* Cinematic luminous leading-edge wipe veil */}
+          {!wipe.instantCover && (
             <motion.div
-              initial={{ opacity: 0.65, scale: 0.86, y: 12 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{ duration: 0.52, ease: EASE_CINEMA }}
-              className="relative flex h-[68px] w-[68px] items-center justify-center overflow-hidden rounded-[20px] text-[#eaf8ff]"
+              initial={{
+                clipPath: "ellipse(0% 155% at 0% 50%)",
+                opacity: 0.45,
+              }}
+              animate={{
+                clipPath: "ellipse(135% 155% at 0% 50%)",
+                opacity: wipe.phase === "fade-out" ? 0 : 0.45,
+              }}
+              transition={
+                wipe.phase === "wipe-in"
+                  ? { clipPath: { duration: 0.72, ease: EASE_WIPE } }
+                  : { opacity: { duration: 0.42, ease: "easeOut" } }
+              }
+              className="absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(145deg, color-mix(in srgb, var(--fy-a, #00bcd5) 75%, #ffffff) 0%, var(--fy-a, #00bcd5) 54%, #005b66 100%)",
-                boxShadow:
-                  "0 0 58px color-mix(in srgb, var(--fy-a, #00bcd5) 52%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.36)",
+                  "linear-gradient(112deg, #002429 0%, color-mix(in srgb, var(--fy-a, #00bcd5) 65%, #002429) 100%)",
               }}
-            >
-              <motion.span
-                initial={{ x: "-130%" }}
-                animate={{ x: "160%" }}
-                transition={{ duration: 0.9, delay: 0.22, ease: "easeInOut" }}
-                className="pointer-events-none absolute inset-y-0 w-10 -skew-x-20 bg-gradient-to-r from-transparent via-white/35 to-transparent"
-              />
-              <wipe.meta.icon className="relative h-8 w-8" />
-            </motion.div>
+            />
+          )}
 
-            {/* Title reveal */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.48, delay: 0.1, ease: EASE_CINEMA }}
-              className="mt-5 text-[24px] font-bold tracking-[-0.025em] text-white"
-            >
-              {wipe.meta.title}
-            </motion.div>
-
-            {/* Subtitle reveal */}
-            <motion.div
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45, delay: 0.18, ease: EASE_CINEMA }}
-              className="mt-1 text-[13px] font-medium tracking-[0.01em] text-[#b3f6ff]/85"
-            >
-              {wipe.meta.subtitle}
-            </motion.div>
-
-            {/* Luminous progress track */}
-            <div className="mt-5 h-[3px] w-40 overflow-hidden rounded-full bg-white/15">
-              <motion.div
-                initial={{ width: wipe.instantCover ? "30%" : "0%" }}
-                animate={{ width: "100%" }}
-                transition={{
-                  duration: wipe.instantCover ? 0.72 : 1.08,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="h-full rounded-full"
+          {/* Main curved sweep curtain with clean centered emblem & progress */}
+          <motion.div
+            initial={{
+              clipPath: wipe.instantCover
+                ? "ellipse(135% 150% at 0% 50%)"
+                : "ellipse(0% 150% at 0% 50%)",
+              opacity: 1,
+            }}
+            animate={{
+              clipPath: "ellipse(135% 150% at 0% 50%)",
+              opacity: wipe.phase === "fade-out" ? 0 : 1,
+            }}
+            exit={{ opacity: 0, transition: { duration: 0.25 } }}
+            transition={
+              wipe.phase === "wipe-in"
+                ? {
+                    clipPath: {
+                      duration: 0.85,
+                      delay: wipe.instantCover ? 0 : 0.04,
+                      ease: EASE_WIPE,
+                    },
+                    opacity: { duration: 0.15 },
+                  }
+                : {
+                    opacity: { duration: 0.45, ease: "easeOut" },
+                  }
+            }
+            className="absolute inset-0 flex flex-col items-center justify-center"
+            style={{
+              background:
+                "linear-gradient(112deg, #00181c 0%, #002429 45%, color-mix(in srgb, var(--fy-a, #00bcd5) 36%, #002429) 100%)",
+            }}
+          >
+            <div className="flex flex-col items-center text-center">
+              <div
+                className="flex h-16 w-16 items-center justify-center rounded-2xl text-[#eaf8ff]"
                 style={{
                   background:
-                    "linear-gradient(90deg, var(--fy-a, #00bcd5), #b3f6ff)",
-                  boxShadow: "0 0 12px var(--fy-a, #00bcd5)",
+                    "linear-gradient(145deg, color-mix(in srgb, var(--fy-a, #00bcd5) 75%, #ffffff) 0%, var(--fy-a, #00bcd5) 55%, #006c7a 100%)",
+                  boxShadow:
+                    "0 0 46px color-mix(in srgb, var(--fy-a, #00bcd5) 48%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.32)",
                 }}
-              />
+              >
+                <wipe.meta.icon className="h-8 w-8" />
+              </div>
+
+              <div className="mt-4 text-[22px] font-bold tracking-[-0.02em] text-white">
+                {wipe.meta.title}
+              </div>
+              <div className="mt-1 text-[13px] font-medium text-[#b3f6ff]/85">
+                {wipe.meta.subtitle}
+              </div>
+
+              <div className="mt-4 h-[3px] w-32 overflow-hidden rounded-full bg-white/15">
+                <motion.div
+                  initial={{ width: wipe.instantCover ? "35%" : "0%" }}
+                  animate={{ width: "100%" }}
+                  transition={{
+                    duration: wipe.instantCover ? 0.62 : 1.05,
+                    ease: [0.25, 0.8, 0.25, 1],
+                  }}
+                  className="h-full rounded-full"
+                  style={{ background: "var(--fy-a, #00bcd5)" }}
+                />
+              </div>
             </div>
-          </div>
-        </motion.div>
+          </motion.div>
+        </div>
       )}
     </AnimatePresence>
   );
