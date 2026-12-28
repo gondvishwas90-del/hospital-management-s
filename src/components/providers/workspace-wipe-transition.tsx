@@ -96,8 +96,8 @@ export function WorkspaceWipeTransition() {
         setWipe((curr) =>
           curr && curr.kind === "open" ? { ...curr, phase: "fade-out" } : null
         );
-      }, 260);
-      const tDone = window.setTimeout(() => setWipe(null), 540);
+      }, 480);
+      const tDone = window.setTimeout(() => setWipe(null), 920);
       const tShow = window.setTimeout(() => {
         setWipe({
           kind: "open",
@@ -150,7 +150,7 @@ export function WorkspaceWipeTransition() {
         const tPush = window.setTimeout(() => {
           lastPathnameRef.current = cleanTarget;
           router.push(href);
-        }, 210);
+        }, 380);
 
         const tFade = window.setTimeout(() => {
           setWipe((curr) =>
@@ -158,11 +158,11 @@ export function WorkspaceWipeTransition() {
               ? { ...curr, phase: "fade-out" }
               : curr
           );
-        }, 430);
+        }, 760);
 
         const tEnd = window.setTimeout(() => {
           setWipe(null);
-        }, 700);
+        }, 1160);
 
         timersRef.current.push(tPush, tFade, tEnd);
         return;
@@ -182,11 +182,11 @@ export function WorkspaceWipeTransition() {
         const tPush = window.setTimeout(() => {
           lastPathnameRef.current = cleanTarget;
           router.push(href);
-        }, 120);
+        }, 220);
 
         const tEnd = window.setTimeout(() => {
           setWipe(null);
-        }, 420);
+        }, 720);
 
         timersRef.current.push(tPush, tEnd);
       }
@@ -221,8 +221,8 @@ export function WorkspaceWipeTransition() {
           exit={{ opacity: 0 }}
           transition={
             wipe.phase === "wipe-in"
-              ? { duration: 0.24, ease: [0.22, 1, 0.36, 1] }
-              : { duration: 0.26, ease: "easeOut" }
+              ? { duration: 0.42, ease: [0.22, 1, 0.36, 1] }
+              : { duration: 0.38, ease: "easeOut" }
           }
           className="pointer-events-auto fixed inset-0 z-[100] flex flex-col items-center justify-center"
           style={{
@@ -233,7 +233,7 @@ export function WorkspaceWipeTransition() {
           <motion.div
             initial={{ opacity: 0, scale: 0.9, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.22, delay: 0.05, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.36, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
             className="flex flex-col items-center text-center"
           >
             <div
@@ -259,7 +259,7 @@ export function WorkspaceWipeTransition() {
               <motion.div
                 initial={{ width: "0%" }}
                 animate={{ width: "100%" }}
-                transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
                 className="h-full rounded-full"
                 style={{ background: "var(--fy-a, #00bcd5)" }}
               />
@@ -281,7 +281,7 @@ export function WorkspaceWipeTransition() {
             opacity: 0.96,
           }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
           className="pointer-events-none fixed inset-0 z-[100]"
           style={{
             background:
