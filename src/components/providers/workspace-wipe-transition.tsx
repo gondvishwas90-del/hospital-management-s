@@ -3,13 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import {
-  FlaskConical,
-  Pill,
-  Settings,
-  SlidersHorizontal,
-  Wallet,
-} from "lucide-react";
+import { FlaskConical, Pill, Settings, Wallet } from "lucide-react";
 import { usePreferences } from "@/contexts/preferences-context";
 
 interface WipeRouteMeta {
@@ -39,11 +33,6 @@ const WIPE_ROUTES: Record<string, WipeRouteMeta> = {
     subtitle: "Opening settings…",
     icon: Settings,
   },
-  "/dashboard/setup": {
-    title: "Setup",
-    subtitle: "Opening hospital setup…",
-    icon: SlidersHorizontal,
-  },
 };
 
 function getWipeMeta(path: string): WipeRouteMeta | null {
@@ -55,19 +44,12 @@ function getWipeMeta(path: string): WipeRouteMeta | null {
   return null;
 }
 
-type WipeState =
-  | {
-      kind: "open";
-      targetPath: string;
-      meta: WipeRouteMeta;
-      phase: "wipe-in" | "fade-out";
-    }
-  | {
-      kind: "close";
-      targetPath: string;
-      meta: WipeRouteMeta;
-      phase: "wipe-out";
-    };
+interface WipeState {
+  targetPath: string;
+  meta: WipeRouteMeta;
+  phase: "wipe-in" | "fade-out";
+  instantCover: boolean;
+}
 
 export function WorkspaceWipeTransition() {
   const pathname = usePathname();
@@ -76,6 +58,7 @@ export function WorkspaceWipeTransition() {
   const [wipe, setWipe] = useState<WipeState | null>(null);
   const timersRef = useRef<number[]>([]);
   const lastPathnameRef = useRef(pathname);
+  const activeWipeRef = useRef(false);
 
   const clearTimers = useCallback(() => {
     for (const id of timersRef.current) window.clearTimeout(id);
@@ -84,31 +67,35 @@ export function WorkspaceWipeTransition() {
 
   useEffect(() => clearTimers, [clearTimers]);
 
-  // Fallback for programmatic navigation into a wipe route
+  // Fallback for programmatic navigation into a workspace / settings route
   useEffect(() => {
     const prev = lastPathnameRef.current;
     lastPathnameRef.current = pathname;
     if (prev === pathname) return;
 
+    if (effectivePrefs.accessibility.reducedMotion) return;
+
     const meta = getWipeMeta(pathname);
-    if (meta && !wipe) {
-      const tFade = window.setTimeout(() => {
-        setWipe((curr) =>
-          curr && curr.kind === "open" ? { ...curr, phase: "fade-out" } : null
-        );
-      }, 480);
-      const tDone = window.setTimeout(() => setWipe(null), 920);
+    if (meta && !activeWipeRef.current) {
+      activeWipeRef.current = true;
       const tShow = window.setTimeout(() => {
         setWipe({
-          kind: "open",
           targetPath: pathname,
           meta,
           phase: "wipe-in",
+          instantCover: true,
         });
       }, 0);
+      const tFade = window.setTimeout(() => {
+        setWipe((curr) => (curr ? { ...curr, phase: "fade-out" } : null));
+      }, 680);
+      const tDone = window.setTimeout(() => {
+        activeWipeRef.current = false;
+        setWipe(null);
+      }, 1120);
       timersRef.current.push(tShow, tFade, tDone);
     }
-  }, [pathname, wipe]);
+  }, [effectivePrefs.accessibility.reducedMotion, pathname]);
 
   useEffect(() => {
     if (effectivePrefs.accessibility.reducedMotion) return;
@@ -133,63 +120,38 @@ export function WorkspaceWipeTransition() {
       const cleanTarget = href.split("?")[0];
       if (cleanTarget === pathname) return;
 
+      // Only trigger splash wipe when entering Pharmacy, Billing, Laboratory, or Settings.
+      // Exiting back to /dashboard navigates cleanly with no curtain overlay.
       const targetMeta = getWipeMeta(cleanTarget);
-      const currentMeta = getWipeMeta(pathname);
+      if (!targetMeta) return;
 
-      // Case 1: Opening Billing / Pharmacy / Laboratory / Settings / Setup
-      if (targetMeta) {
-        e.preventDefault();
-        clearTimers();
-        setWipe({
-          kind: "open",
-          targetPath: href,
-          meta: targetMeta,
-          phase: "wipe-in",
-        });
+      e.preventDefault();
+      clearTimers();
+      activeWipeRef.current = true;
+      setWipe({
+        targetPath: href,
+        meta: targetMeta,
+        phase: "wipe-in",
+        instantCover: false,
+      });
 
-        const tPush = window.setTimeout(() => {
-          lastPathnameRef.current = cleanTarget;
-          router.push(href);
-        }, 380);
+      // Wait until the curved curtain covers 100% of the screen before switching routes
+      const tPush = window.setTimeout(() => {
+        lastPathnameRef.current = cleanTarget;
+        router.push(href);
+      }, 520);
 
-        const tFade = window.setTimeout(() => {
-          setWipe((curr) =>
-            curr && curr.kind === "open"
-              ? { ...curr, phase: "fade-out" }
-              : curr
-          );
-        }, 760);
+      // Once progress bar hits 100%, fade the splash cleanly over the rendered workspace
+      const tFade = window.setTimeout(() => {
+        setWipe((curr) => (curr ? { ...curr, phase: "fade-out" } : null));
+      }, 980);
 
-        const tEnd = window.setTimeout(() => {
-          setWipe(null);
-        }, 1160);
+      const tEnd = window.setTimeout(() => {
+        activeWipeRef.current = false;
+        setWipe(null);
+      }, 1450);
 
-        timersRef.current.push(tPush, tFade, tEnd);
-        return;
-      }
-
-      // Case 2: Closing back to Hospital Dashboard from a Workspace / Settings
-      if (currentMeta && cleanTarget === "/dashboard") {
-        e.preventDefault();
-        clearTimers();
-        setWipe({
-          kind: "close",
-          targetPath: href,
-          meta: currentMeta,
-          phase: "wipe-out",
-        });
-
-        const tPush = window.setTimeout(() => {
-          lastPathnameRef.current = cleanTarget;
-          router.push(href);
-        }, 220);
-
-        const tEnd = window.setTimeout(() => {
-          setWipe(null);
-        }, 720);
-
-        timersRef.current.push(tPush, tEnd);
-      }
+      timersRef.current.push(tPush, tFade, tEnd);
     };
 
     document.addEventListener("click", handleDocumentClick, true);
@@ -199,50 +161,45 @@ export function WorkspaceWipeTransition() {
 
   return (
     <AnimatePresence>
-      {wipe && wipe.kind === "open" && (
+      {wipe && (
         <motion.div
           key={`open-${wipe.targetPath}`}
           aria-hidden="true"
           initial={{
-            clipPath: "polygon(0 0, 0% 0, -14% 100%, 0 100%)",
+            clipPath: wipe.instantCover
+              ? "ellipse(128% 145% at 0% 50%)"
+              : "ellipse(0% 145% at 0% 50%)",
             opacity: 1,
           }}
-          animate={
-            wipe.phase === "wipe-in"
-              ? {
-                  clipPath: "polygon(0 0, 114% 0, 100% 100%, 0 100%)",
-                  opacity: 1,
-                }
-              : {
-                  clipPath: "polygon(0 0, 114% 0, 100% 100%, 0 100%)",
-                  opacity: 0,
-                }
-          }
-          exit={{ opacity: 0 }}
+          animate={{
+            clipPath: "ellipse(128% 145% at 0% 50%)",
+            opacity: wipe.phase === "fade-out" ? 0 : 1,
+          }}
+          exit={{ opacity: 0, transition: { duration: 0.25 } }}
           transition={
             wipe.phase === "wipe-in"
-              ? { duration: 0.42, ease: [0.22, 1, 0.36, 1] }
-              : { duration: 0.38, ease: "easeOut" }
+              ? {
+                  clipPath: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+                  opacity: { duration: 0.15 },
+                }
+              : {
+                  opacity: { duration: 0.45, ease: "easeOut" },
+                }
           }
           className="pointer-events-auto fixed inset-0 z-[100] flex flex-col items-center justify-center"
           style={{
             background:
-              "radial-gradient(85% 75% at 88% 45%, color-mix(in srgb, var(--fy-a, #00bcd5) 42%, #002429), #002429 74%)",
+              "linear-gradient(112deg, #00181c 0%, #002429 45%, color-mix(in srgb, var(--fy-a, #00bcd5) 36%, #002429) 100%)",
           }}
         >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.36, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="flex flex-col items-center text-center"
-          >
+          <div className="flex flex-col items-center text-center">
             <div
               className="flex h-16 w-16 items-center justify-center rounded-2xl text-[#eaf8ff]"
               style={{
                 background:
-                  "linear-gradient(135deg, var(--fy-a, #00bcd5), #006c7a)",
+                  "linear-gradient(145deg, color-mix(in srgb, var(--fy-a, #00bcd5) 75%, #ffffff) 0%, var(--fy-a, #00bcd5) 55%, #006c7a 100%)",
                 boxShadow:
-                  "0 0 42px color-mix(in srgb, var(--fy-a, #00bcd5) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.28)",
+                  "0 0 46px color-mix(in srgb, var(--fy-a, #00bcd5) 48%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.32)",
               }}
             >
               <wipe.meta.icon className="h-8 w-8" />
@@ -251,43 +208,24 @@ export function WorkspaceWipeTransition() {
             <div className="mt-4 text-[22px] font-bold tracking-[-0.02em] text-white">
               {wipe.meta.title}
             </div>
-            <div className="mt-1 text-xs font-medium text-[#b3f6ff]">
+            <div className="mt-1 text-[13px] font-medium text-[#b3f6ff]/85">
               {wipe.meta.subtitle}
             </div>
 
-            <div className="mt-4 h-[3px] w-32 overflow-hidden rounded-full bg-white/20">
+            <div className="mt-4 h-[3px] w-32 overflow-hidden rounded-full bg-white/15">
               <motion.div
-                initial={{ width: "0%" }}
+                initial={{ width: wipe.instantCover ? "35%" : "0%" }}
                 animate={{ width: "100%" }}
-                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                transition={{
+                  duration: wipe.instantCover ? 0.62 : 0.92,
+                  ease: [0.25, 0.8, 0.25, 1],
+                }}
                 className="h-full rounded-full"
                 style={{ background: "var(--fy-a, #00bcd5)" }}
               />
             </div>
-          </motion.div>
+          </div>
         </motion.div>
-      )}
-
-      {wipe && wipe.kind === "close" && (
-        <motion.div
-          key="close-wipe"
-          aria-hidden="true"
-          initial={{
-            clipPath: "polygon(0 0, 114% 0, 100% 100%, 0 100%)",
-            opacity: 0.96,
-          }}
-          animate={{
-            clipPath: "polygon(0 0, 0% 0, -14% 100%, 0 100%)",
-            opacity: 0.96,
-          }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-none fixed inset-0 z-[100]"
-          style={{
-            background:
-              "linear-gradient(125deg, #002429 0%, color-mix(in srgb, var(--fy-a, #00bcd5) 45%, #002429) 100%)",
-          }}
-        />
       )}
     </AnimatePresence>
   );

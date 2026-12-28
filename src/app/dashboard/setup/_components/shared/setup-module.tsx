@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { motion } from "motion/react";
 import {
   ArrowLeft,
   BedDouble,
@@ -182,7 +183,13 @@ export function SetupModule() {
       }
       activeNav="setup"
     >
-      <div className="mx-auto max-w-[1440px] space-y-5">
+      <motion.div
+        key={activeTile ? activeTile.id : "setup-home"}
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: "easeOut" }}
+        className="mx-auto max-w-[1440px] space-y-5"
+      >
         {!activeTile ? (
           <>
             <div>
@@ -612,7 +619,7 @@ export function SetupModule() {
             )}
           </div>
         )}
-      </div>
+      </motion.div>
 
       {/* Add Department Modal */}
       {deptModal && (
