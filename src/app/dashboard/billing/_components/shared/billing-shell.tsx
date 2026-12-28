@@ -249,7 +249,7 @@ export function BillingShell({
             <div className="mt-4 space-y-2 border-t border-border px-4 pt-3">
               {!collapsed && (
                 <div className="flex items-center gap-2.5 text-xs">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#cdeccf] font-bold text-[#131a15]">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#b3f6ff] font-bold text-[#002429]">
                     {makeInitials(config.adminName)}
                   </div>
                   <div className="min-w-0">

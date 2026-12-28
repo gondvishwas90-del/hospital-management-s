@@ -173,7 +173,7 @@ export function ReceptionDeskTab({
                         onClick={() => onSelectPatient(p)}
                         className="flex min-w-0 items-center gap-3 text-left"
                       >
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#cdeccf] text-xs font-bold text-[#131a15]">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#b3f6ff] text-xs font-bold text-[#002429]">
                           {p.initials}
                         </div>
                         <div className="min-w-0">
@@ -343,7 +343,7 @@ export function ReceptionDeskTab({
                   <div key={doc.id} className="rounded-[16px] bg-muted p-4">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#cfd6f7] text-xs font-bold text-[#131a15]">
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#cfd6f7] text-xs font-bold text-[#002429]">
                           {doc.initials}
                         </div>
                         <div>

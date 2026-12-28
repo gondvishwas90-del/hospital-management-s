@@ -131,11 +131,11 @@ export function LabReportsTab({
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#b9e6cb]">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#b3f6ff]">
                 Laboratory &middot; {selected.section}
               </div>
               <h1 className="text-xl font-bold">{selected.title}</h1>
-              <p className="text-xs text-[#d6f5e3]">{selected.description}</p>
+              <p className="text-xs text-[#eaf8ff]">{selected.description}</p>
             </div>
           </div>
 

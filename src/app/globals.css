@@ -14,37 +14,37 @@
 }
 
 :root {
-  --fy-a: #1d7347;
-  --fy-950: color-mix(in srgb, var(--fy-a) 46%, #000);
-  --fy-800: color-mix(in srgb, var(--fy-a) 76%, #000);
+  --fy-a: #00bcd5;
+  --fy-950: color-mix(in srgb, var(--fy-a) 22%, #002429);
+  --fy-800: color-mix(in srgb, var(--fy-a) 58%, #002429);
   --fy-700: var(--fy-a);
-  --fy-600: color-mix(in oklab, var(--fy-a) 86%, #fff);
-  --fy-400: color-mix(in oklab, var(--fy-a) 60%, #fff);
-  --fy-100: color-mix(in oklab, var(--fy-a) 13%, #fff);
-  --background: #e9ebe9;
-  --muted: #f5f6f5;
-  --card: #fdfdfc;
-  --card-foreground: #131a15;
-  --foreground: #131a15;
-  --muted-foreground: #646d67;
-  --border: #e3e7e4;
-  --ring: var(--fy-600);
-  --fy-faint: #6c756f;
-  --fy-hatch: #8d9a92;
+  --fy-600: color-mix(in oklab, var(--fy-a) 84%, #fff);
+  --fy-400: color-mix(in oklab, var(--fy-a) 45%, #b3f6ff);
+  --fy-100: color-mix(in oklab, var(--fy-a) 18%, #eaf8ff);
+  --background: #eaf8ff;
+  --muted: #f4fbff;
+  --card: #ffffff;
+  --card-foreground: #002429;
+  --foreground: #002429;
+  --muted-foreground: #3e646b;
+  --border: #cbe8f0;
+  --ring: var(--fy-700);
+  --fy-faint: #4b727a;
+  --fy-hatch: #709aa2;
   --fy-text: var(--fy-800);
   --fy-mark: var(--fy-700);
-  --fy-strong: var(--fy-950);
-  --fy-line: var(--fy-950);
+  --fy-strong: #002429;
+  --fy-line: color-mix(in srgb, var(--fy-700) 45%, #002429);
   --fy-soft: var(--fy-100);
   --fy-amber: #b06d0a;
   --fy-amber-bg: #fdf3e2;
   --fy-rose: #c23b3b;
   --fy-rose-bg: #fdeceb;
-  --fy-shadow: 0 1px 2px rgb(19 26 21 / 0.04), 0 8px 24px -12px rgb(19 26 21 / 0.1);
-  --fy-pop: 0 0 0 1px var(--border), 0 24px 60px -20px rgb(19 26 21 / 0.35);
-  --fy-deep: color-mix(in srgb, var(--fy-950) 55%, #000);
-  --fy-swirl: color-mix(in srgb, var(--fy-400) 22%, transparent);
-  --fy-on-accent: #f2f8f4;
+  --fy-shadow: 0 1px 2px rgb(0 36 41 / 0.05), 0 8px 24px -12px rgb(0 36 41 / 0.12);
+  --fy-pop: 0 0 0 1px var(--border), 0 24px 60px -20px rgb(0 36 41 / 0.35);
+  --fy-deep: #002429;
+  --fy-swirl: color-mix(in srgb, #b3f6ff 20%, transparent);
+  --fy-on-accent: #eaf8ff;
   --fy-radius-card: 20px;
   --fy-radius-control: 12px;
   --fy-font-family: var(--font-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
@@ -52,26 +52,26 @@
 }
 
 .fy-dark {
-  --background: #0a0e0b;
-  --muted: #111712;
-  --card: #172019;
-  --card-foreground: #e7eee9;
-  --foreground: #e7eee9;
-  --muted-foreground: #9ba69f;
-  --border: #243029;
-  --fy-faint: #8d9891;
-  --fy-hatch: #5f6d65;
-  --fy-text: var(--fy-400);
-  --fy-mark: var(--fy-400);
-  --fy-strong: color-mix(in oklab, var(--fy-400) 38%, #eef4f0);
-  --fy-line: color-mix(in oklab, var(--fy-400) 60%, transparent);
-  --fy-soft: color-mix(in oklab, var(--fy-a) 24%, #172019);
+  --background: #00161a;
+  --muted: #002429;
+  --card: #042f36;
+  --card-foreground: #eaf8ff;
+  --foreground: #eaf8ff;
+  --muted-foreground: #96ced7;
+  --border: #0e4650;
+  --fy-faint: #7cb4bd;
+  --fy-hatch: #386b73;
+  --fy-text: #b3f6ff;
+  --fy-mark: #00bcd5;
+  --fy-strong: color-mix(in oklab, #b3f6ff 48%, #eaf8ff);
+  --fy-line: color-mix(in oklab, #b3f6ff 52%, transparent);
+  --fy-soft: color-mix(in oklab, var(--fy-a) 22%, #002429);
   --fy-amber: #f0b45a;
   --fy-amber-bg: rgb(240 180 90 / 0.12);
   --fy-rose: #f39191;
   --fy-rose-bg: rgb(243 145 145 / 0.12);
-  --fy-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 30px -16px rgb(0 0 0 / 0.7);
-  --fy-pop: 0 0 0 1px var(--border), 0 24px 60px -20px rgb(0 0 0 / 0.8);
+  --fy-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 14px 30px -16px rgb(0 0 0 / 0.72);
+  --fy-pop: 0 0 0 1px var(--border), 0 24px 60px -20px rgb(0 0 0 / 0.85);
   color-scheme: dark;
 }
 
@@ -109,11 +109,11 @@ body {
 }
 
 .fy-primary {
-  color: var(--fy-on-accent);
-  background: linear-gradient(180deg, var(--fy-700), var(--fy-950));
+  color: #eaf8ff;
+  background: linear-gradient(160deg, var(--fy-800), var(--fy-950));
 }
 .fy-primary:hover {
-  background: linear-gradient(180deg, var(--fy-600), var(--fy-800));
+  background: linear-gradient(160deg, var(--fy-700), var(--fy-800));
 }
 
 .fy-ghost {
@@ -133,9 +133,9 @@ body {
 }
 
 .fy-hero {
-  color: #f1f8f3;
-  background: linear-gradient(135deg, var(--fy-800) 0%, var(--fy-950) 100%);
-  box-shadow: 0 14px 30px -16px color-mix(in srgb, var(--fy-950) 70%, transparent);
+  color: #eaf8ff;
+  background: linear-gradient(135deg, var(--fy-800) 0%, #002429 100%);
+  box-shadow: 0 14px 30px -16px rgb(0 36 41 / 0.65);
 }
 .fy-hero::after {
   content: "";
@@ -154,7 +154,7 @@ body {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  color: #eef6f1;
+  color: #eaf8ff;
   background: var(--fy-deep);
 }
 .fy-swirl::before {

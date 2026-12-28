@@ -1,9 +1,10 @@
 import type { UserPreferences } from "@/types/preferences.types";
 
 export const ACCENT_PRESETS = [
-  { id: "#1d7347", label: "Forest" },
-  { id: "#1f4fa8", label: "Ocean" },
+  { id: "#00bcd5", label: "Aqua Cyan" },
   { id: "#0f766e", label: "Teal" },
+  { id: "#1f4fa8", label: "Ocean" },
+  { id: "#1d7347", label: "Forest" },
   { id: "#b1491d", label: "Ember" },
   { id: "#6d28d9", label: "Violet" },
   { id: "#be123c", label: "Rose" },
@@ -12,12 +13,12 @@ export const ACCENT_PRESETS = [
 ] as const;
 
 export const SOLID_BACKGROUND_PRESETS = [
+  { id: "#eaf8ff", label: "Frost Ice" },
+  { id: "#b3f6ff", label: "Aqua Mist" },
   { id: "#e9ebe9", label: "Fernly Mist" },
-  { id: "#eef2f6", label: "Clinical Ice" },
   { id: "#f4f1ea", label: "Warm Linen" },
-  { id: "#e6f0ec", label: "Soft Sage" },
-  { id: "#edeef7", label: "Cool Lavender" },
-  { id: "#0a0e0b", label: "Obsidian" },
+  { id: "#002429", label: "Deep Ocean" },
+  { id: "#00161a", label: "Abyssal Dark" },
 ] as const;
 
 export const LANDING_ROUTE_OPTIONS = [
@@ -53,7 +54,7 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
     themeMode: "light",
     scheduleDarkStart: "19:00",
     scheduleLightStart: "07:00",
-    accentHex: "#1d7347",
+    accentHex: "#00bcd5",
     density: "standard",
     borderRadius: "rounded",
     cardAppearance: "elevated",
@@ -87,8 +88,8 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   },
   background: {
     mode: "default",
-    solidColor: "#e9ebe9",
-    customHex: "#e9ebe9",
+    solidColor: "#eaf8ff",
+    customHex: "#eaf8ff",
     pattern: "dots",
     imageDataUrl: "",
     transparentSidebar: false,
@@ -137,7 +138,7 @@ export const DEFAULT_USER_PREFERENCES: UserPreferences = {
   },
 };
 
-export function getContrastTextHex(hex: string): "#ffffff" | "#131a15" {
+export function getContrastTextHex(hex: string): "#ffffff" | "#002429" {
   const clean = hex.replace("#", "");
   if (clean.length !== 6) return "#ffffff";
   const r = Number.parseInt(clean.slice(0, 2), 16) / 255;
@@ -147,7 +148,7 @@ export function getContrastTextHex(hex: string): "#ffffff" | "#131a15" {
     c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   const luminance =
     0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
-  return luminance > 0.42 ? "#131a15" : "#ffffff";
+  return luminance > 0.42 ? "#002429" : "#ffffff";
 }
 
 export function isTimeInDarkSchedule(darkStart: string, lightStart: string): boolean {

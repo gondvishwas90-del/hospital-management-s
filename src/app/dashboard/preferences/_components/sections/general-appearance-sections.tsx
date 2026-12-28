@@ -144,7 +144,7 @@ export function GeneralAppearanceSection() {
             <span className="text-[11px] text-muted-foreground">
               Contrast-safe text:{" "}
               <strong style={{ color: "var(--fy-text)" }}>
-                {contrastFg === "#ffffff" ? "Light (#fff)" : "Dark (#131a15)"}
+                {contrastFg === "#ffffff" ? "Light (#fff)" : "Dark (#002429)"}
               </strong>
             </span>
           </div>

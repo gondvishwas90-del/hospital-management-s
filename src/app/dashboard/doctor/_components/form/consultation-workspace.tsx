@@ -289,7 +289,7 @@ export function ConsultationWorkspace({
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#cdeccf] text-sm font-bold text-[#131a15]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#b3f6ff] text-sm font-bold text-[#002429]">
               {makeInitials(encounter.patientName)}
             </div>
             <div>
@@ -298,7 +298,7 @@ export function ConsultationWorkspace({
                 <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold">
                   {locked ? "Completed" : "In Consultation"}
                 </span>
-                <span className="rounded-full bg-[#cdeedb]/25 px-2.5 py-0.5 text-[11px] font-semibold text-[#cdeedb]">
+                <span className="rounded-full bg-[#b3f6ff]/25 px-2.5 py-0.5 text-[11px] font-semibold text-[#b3f6ff]">
                   {encounter.source === "walk-in" ? "New" : "Appointment"}
                 </span>
               </div>
@@ -328,7 +328,7 @@ export function ConsultationWorkspace({
                     window.print();
                     onToast("Preparing prescription print view");
                   }}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-[var(--fy-950)] transition hover:bg-[#cdeedb]"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-4 text-xs font-bold text-[var(--fy-950)] transition hover:bg-[#b3f6ff]"
                 >
                   <Printer className="h-3.5 w-3.5" />
                   <span>Print Rx</span>

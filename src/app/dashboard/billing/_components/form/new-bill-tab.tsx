@@ -336,7 +336,7 @@ export function NewBillTab({
               <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-muted p-3.5">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#cdeccf] text-xs font-bold text-[#131a15]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#b3f6ff] text-xs font-bold text-[#002429]">
                       {makeInitials(selectedPatient.fullName)}
                     </div>
                     <div className="text-xs">

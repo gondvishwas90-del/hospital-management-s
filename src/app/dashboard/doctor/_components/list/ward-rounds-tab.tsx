@@ -131,7 +131,7 @@ export function WardRoundsTab({
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-white/20">
             <div
-              className="h-full rounded-full bg-[#cdeedb] transition-all duration-300"
+              className="h-full rounded-full bg-[#b3f6ff] transition-all duration-300"
               style={{ width: `${progressPct}%` }}
             />
           </div>

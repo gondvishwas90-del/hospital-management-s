@@ -42,6 +42,7 @@ import {
   Plus,
   QrCode,
   Search,
+  Settings,
   SlidersHorizontal,
   Sun,
   UserCheck,
@@ -76,6 +77,7 @@ const NAV_ICONS: Record<NavItemId, React.ComponentType<{ className?: string }>> 
   laboratory: Microscope,
   reports: BarChart3,
   setup: SlidersHorizontal,
+  settings: Settings,
 };
 
 function StatusRowIcon({ icon, tone }: Pick<StatusBellItem, "icon" | "tone">) {
@@ -714,7 +716,7 @@ export function HmsShell({
                         className="h-10 w-10 rounded-full object-cover"
                       />
                     ) : (
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#cdeccf] text-xs font-bold text-[#131a15]">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#b3f6ff] text-xs font-bold text-[#002429]">
                         {makeInitials(config.adminName)}
                       </div>
                     )}

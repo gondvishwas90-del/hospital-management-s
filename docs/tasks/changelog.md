@@ -1,11 +1,18 @@
 # HMS Changelog
 
+## 2026-12-28 — Global Palette 2 Integration (`#00BCD5`, `#B3F6FF`, `#EAF8FF`, `#002429`)
+- Applied user-selected **Palette 2** across Light Mode, Dark Mode, Hero gradients, Primary buttons, Soft highlights/badges, OG/Twitter share image, and all 11 HMS modules:
+  - `#00BCD5` (`--fy-a` Aqua Cyan default accent in `globals.css`, `hospital-config.ts`, `hms-context.tsx`, `preferences-defaults.ts`, and `preferences-context.tsx`).
+  - `#B3F6FF` (soft aqua tints, active highlights, hero sublabels, and toast icons across all modules).
+  - `#EAF8FF` (frost-ice outer canvas background, crisp primary foregrounds, and dark-mode text).
+  - `#002429` (deep ocean teal foreground ink in Light mode, gradient anchor for `.fy-primary`/`.fy-hero`/`.fy-swirl`, and Dark mode muted surface).
+
 ## 2026-12-28 — Global User Preferences & Settings Center (`/dashboard/preferences`)
 - **Persisted Per-User Preferences Engine (`src/contexts/preferences-context.tsx`, `src/types/preferences.types.ts`, `src/lib/constants/preferences-defaults.ts`)**: Built global, refresh-free preferences persisted per signed-in user in `localStorage` with Auto-Save, Live Preview, Save/Cancel, Restore Previous, Reset to Default, WCAG contrast calculation (`getContrastTextHex`), Web Audio notification chime, browser Push Notification trigger, and global inactivity Session Timeout watcher.
 - **Global Shell, CSS, Table, Typography & Formatter Integration**:
   - Updated `src/app/layout.tsx` (loading `Plus Jakarta Sans`, `Inter`, `Roboto`), `src/app/globals.css` (global CSS vars & `[data-*]` rules for density, border radius, card/button/input/dropdown/table/checkbox/modal/divider styling, custom background colors/patterns/images, transparent sidebar, high contrast, enhanced focus, color-blind palette, and reduced motion), `src/components/data-table/app-table.tsx`, `src/hooks/use-pagination.ts`, `src/lib/date-utils.ts`, `src/lib/utils.ts`, and `src/lib/constants/hms-constants.ts` (added Hindi `hi` dictionary alongside `en` & `mr`).
   - Wired `HmsShell`, `BillingShell`, `ModuleWorkspaceShell`, `LoginPage`, `DashboardView` (show/hide & rearrange widgets, grid/list layout, default view), and `SetupSettingsView` to follow all General + Personal settings uniformly across the entire HMS.
-- **Profile & Settings Center UI (`src/app/dashboard/preferences/`)**: Added searchable settings hub covering Profile (avatar upload, info, password, logout), General Appearance (8 accents + custom HEX, schedule dark mode, density, radius, card/button/shadow), Layout & Navigation, Typography, Component Styling, Background Customization, Accessibility, Regional Preferences, Dashboard Customization, Table & Data Display, Notification Channels, Privacy & Security, Data & Export Backup, and Help & Support.
+- **Profile & Settings Center UI (`src/app/dashboard/preferences/`)**: Added dedicated **Settings** navigation button below **Setup** in `HmsShell` linking to `/dashboard/preferences` with searchable settings hub covering Profile (avatar upload, info, password, logout), General Appearance (8 accents + custom HEX, schedule dark mode, density, radius, card/button/shadow), Layout & Navigation, Typography, Component Styling, Background Customization, Accessibility, Regional Preferences, Dashboard Customization, Table & Data Display, Notification Channels, Privacy & Security, Data & Export Backup, and Help & Support.
 
 ## 2026-12-28 — 1-to-1 Playwright Scan & Rebuild of Medical / Pharmacy, Laboratory, Reports & Setup
 - **Shared Module Shell (`src/components/shared/module-workspace-shell.tsx`)**: Extracted reusable dedicated dark-sidebar workspace shell (with `Find a screen...`, optional collapsible `More` accordion, mobile drawer, top quick actions, and `← Back to hospital`) shared by **Medical / Pharmacy** and **Laboratory**.

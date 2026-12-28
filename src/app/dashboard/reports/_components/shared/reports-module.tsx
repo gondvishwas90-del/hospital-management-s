@@ -361,11 +361,11 @@ export function ReportsModule() {
                 <ArrowLeft className="h-4 w-4" />
               </button>
               <div>
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#b9e6cb]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#b3f6ff]">
                   {activeReport.categoryLabel} &middot; {activeReport.modeTag}
                 </div>
                 <h1 className="text-xl font-bold">{activeReport.title}</h1>
-                <p className="text-xs text-[#d6f5e3]">
+                <p className="text-xs text-[#eaf8ff]">
                   {activeReport.description}
                 </p>
               </div>

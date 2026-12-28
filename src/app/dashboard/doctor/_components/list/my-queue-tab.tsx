@@ -169,7 +169,7 @@ export function MyQueueTab({
             </div>
 
             <div className="min-w-0 text-white">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#b9e6cb]">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-[#b3f6ff]">
                 {metrics.heroState === "consulting" ? "In consultation" : "Next patient"}
               </div>
               <div className="mt-0.5 text-lg font-bold leading-tight">
@@ -180,7 +180,7 @@ export function MyQueueTab({
                 {metrics.heroEncounter.source === "walk-in" ? "New" : "Appointment"}
               </div>
               {metrics.heroEncounter.complaint && (
-                <div className="mt-1 text-xs italic text-[#cdeedb]">
+                <div className="mt-1 text-xs italic text-[#b3f6ff]">
                   &ldquo;{metrics.heroEncounter.complaint}&rdquo;
                 </div>
               )}
@@ -271,7 +271,7 @@ export function MyQueueTab({
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--fy-soft)] text-xs font-bold text-[var(--fy-text)]">
                       {enc.tokenNumber}
                     </div>
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#cdeccf] text-xs font-bold text-[#131a15]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#b3f6ff] text-xs font-bold text-[#002429]">
                       {makeInitials(enc.patientName)}
                     </div>
                     <div className="min-w-0">

@@ -101,7 +101,7 @@ export function ProfileSettingsSection({ onToast }: { onToast: (msg: string) => 
               className="h-16 w-16 rounded-full object-cover shadow-sm"
             />
           ) : (
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#cdeccf] text-lg font-bold text-[#131a15]">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#b3f6ff] text-lg font-bold text-[#002429]">
               {makeInitials(profile.fullName)}
             </div>
           )}

@@ -10,6 +10,7 @@ export const ROUTE_PERMISSIONS: Record<NavItemId, UserRole[]> = {
   laboratory: ["Super Admin", "Lab", "Doctor"],
   reports: ["Super Admin"],
   setup: ["Super Admin"],
+  settings: ["Super Admin", "Doctor", "Reception", "Nurse", "Lab", "Pharmacist"],
 };
 
 export function canAccessNav(role: UserRole, navId: NavItemId): boolean {

@@ -137,9 +137,9 @@ export function PreferencesModule({
 
   return (
     <HmsShell
-      pageTitle="Profile & Settings"
-      breadcrumbTrail="Account / General & Personal Preferences"
-      activeNav="setup"
+      pageTitle="Settings"
+      breadcrumbTrail="Settings / Profile & General Preferences"
+      activeNav="settings"
     >
       <div className="mx-auto max-w-[1440px] space-y-5">
         <PageHeader
@@ -343,7 +343,7 @@ export function PreferencesModule({
           aria-live="polite"
           className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full fy-primary px-5 py-2.5 text-xs font-semibold shadow-[var(--fy-pop)] lg:bottom-6"
         >
-          <CheckCircle2 className="h-4 w-4 text-[#cdeedb]" />
+          <CheckCircle2 className="h-4 w-4 text-[#b3f6ff]" />
           <span>{toast}</span>
         </div>
       )}

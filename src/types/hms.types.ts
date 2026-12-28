@@ -18,7 +18,8 @@ export type NavItemId =
   | "pharmacy"
   | "laboratory"
   | "reports"
-  | "setup";
+  | "setup"
+  | "settings";
 
 export interface NavItemConfig {
   id: NavItemId;

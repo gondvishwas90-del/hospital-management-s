@@ -17,6 +17,7 @@ export const NAV_ITEMS: NavItemConfig[] = [
   { id: "laboratory", href: "/dashboard/laboratory", section: "operations" },
   { id: "reports", href: "/dashboard/reports", section: "admin" },
   { id: "setup", href: "/dashboard/setup", section: "admin" },
+  { id: "settings", href: "/dashboard/preferences", section: "admin" },
 ];
 
 export const DOCTORS_MASTER: DoctorInfo[] = [
@@ -180,6 +181,7 @@ const EN: TranslationDict = {
   "nav.laboratory": "Laboratory",
   "nav.reports": "Reports",
   "nav.setup": "Setup",
+  "nav.settings": "Settings",
   "breadcrumb.home": "Home",
   "search.placeholder": "Search patients, bills, s...",
   "user.name": "System Administrator",
@@ -251,6 +253,7 @@ const MR: TranslationDict = {
   "nav.laboratory": "प्रयोगशाळा",
   "nav.reports": "अहवाल",
   "nav.setup": "सेटअप",
+  "nav.settings": "सेटिंग्ज",
   "breadcrumb.home": "मुख्यपृष्ठ",
   "search.placeholder": "रुग्ण, बिले शोधा...",
   "user.name": "सिस्टम अॅडमिनिस्ट्रेटर",
@@ -322,6 +325,7 @@ const HI: TranslationDict = {
   "nav.laboratory": "प्रयोगशाला",
   "nav.reports": "रिपोर्ट्स",
   "nav.setup": "सेटअप",
+  "nav.settings": "सेटिंग्स",
   "breadcrumb.home": "होम",
   "search.placeholder": "मरीज, बिल, डॉक्टर खोजें...",
   "user.name": "सिस्टम एडमिनिस्ट्रेटर",

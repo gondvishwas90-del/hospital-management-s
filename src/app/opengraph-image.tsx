@@ -17,8 +17,8 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "linear-gradient(135deg, #0C1322 0%, #132544 55%, #1B5FD9 100%)",
-          color: "#FFFFFF",
+          background: "linear-gradient(135deg, #002429 0%, #004e59 55%, #00BCD5 100%)",
+          color: "#EAF8FF",
           padding: "56px 64px",
           fontFamily: "sans-serif",
         }}
@@ -29,7 +29,8 @@ export default function OpenGraphImage() {
               width: "58px",
               height: "58px",
               borderRadius: "16px",
-              background: "#1B5FD9",
+              background: "#00BCD5",
+              color: "#002429",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -44,7 +45,7 @@ export default function OpenGraphImage() {
             <span style={{ fontSize: "28px", fontWeight: 700, letterSpacing: "-0.02em" }}>
               HMS
             </span>
-            <span style={{ fontSize: "16px", color: "#93C5FD" }}>
+            <span style={{ fontSize: "16px", color: "#B3F6FF" }}>
               Hospital Management System
             </span>
           </div>

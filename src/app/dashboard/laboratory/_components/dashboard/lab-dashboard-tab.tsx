@@ -113,15 +113,15 @@ export function LabDashboardTab({
       {/* Hero banner */}
       <div className="fy-hero relative overflow-hidden rounded-[20px] p-5">
         <div className="relative z-10 space-y-4">
-          <div className="text-xs font-medium text-[#b9e6cb]">
+          <div className="text-xs font-medium text-[#b3f6ff]">
             Today, {DISPLAY_DATE}
           </div>
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
             <div className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2">
-              <FlaskConical className="h-5 w-5 shrink-0 text-[#b9e6cb]" />
+              <FlaskConical className="h-5 w-5 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">Tests ordered</div>
+                <div className="text-[11px] text-[#b3f6ff]">Tests ordered</div>
                 <div className="text-lg font-bold text-white">
                   {todayStats.orderedCount}
                 </div>
@@ -133,9 +133,9 @@ export function LabDashboardTab({
               onClick={() => onJump("today", { todayTab: "collect" })}
               className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-left transition hover:bg-white/14"
             >
-              <Droplets className="h-5 w-5 shrink-0 text-[#b9e6cb]" />
+              <Droplets className="h-5 w-5 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">Samples collected</div>
+                <div className="text-[11px] text-[#b3f6ff]">Samples collected</div>
                 <div className="text-lg font-bold text-white">
                   {todayStats.collectedCount}
                 </div>
@@ -147,9 +147,9 @@ export function LabDashboardTab({
               onClick={() => onJump("results", { resultsTab: "verified" })}
               className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-left transition hover:bg-white/14"
             >
-              <CheckCircle2 className="h-5 w-5 shrink-0 text-[#b9e6cb]" />
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">Reports verified</div>
+                <div className="text-[11px] text-[#b3f6ff]">Reports verified</div>
                 <div className="text-lg font-bold text-white">
                   {counts.verifiedCount}
                 </div>
@@ -163,7 +163,7 @@ export function LabDashboardTab({
             >
               <Clock className="h-5 w-5 shrink-0 text-[#fca5a5]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">Overdue TAT</div>
+                <div className="text-[11px] text-[#b3f6ff]">Overdue TAT</div>
                 <div className="text-lg font-bold text-white">
                   {counts.overdueCount}
                 </div>
@@ -177,7 +177,7 @@ export function LabDashboardTab({
             >
               <AlertTriangle className="h-5 w-5 shrink-0 text-[#fde68a]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">
+                <div className="text-[11px] text-[#b3f6ff]">
                   Critical to acknowledge
                 </div>
                 <div className="text-lg font-bold text-white">
@@ -187,9 +187,9 @@ export function LabDashboardTab({
             </button>
 
             <div className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2">
-              <Zap className="h-5 w-5 shrink-0 text-[#b9e6cb]" />
+              <Zap className="h-5 w-5 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">STAT open</div>
+                <div className="text-[11px] text-[#b3f6ff]">STAT open</div>
                 <div className="text-lg font-bold text-white">
                   {counts.statOpenCount}
                 </div>
@@ -199,27 +199,27 @@ export function LabDashboardTab({
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <div className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2">
-              <Banknote className="h-4 w-4 shrink-0 text-[#b9e6cb]" />
+              <Banknote className="h-4 w-4 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">Revenue today</div>
+                <div className="text-[11px] text-[#b3f6ff]">Revenue today</div>
                 <div className="text-base font-bold text-white">
                   {money(todayStats.revenueToday)}
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2">
-              <Clock className="h-4 w-4 shrink-0 text-[#b9e6cb]" />
+              <Clock className="h-4 w-4 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">TAT on time</div>
+                <div className="text-[11px] text-[#b3f6ff]">TAT on time</div>
                 <div className="text-base font-bold text-white">
                   {counts.verifiedCount > 0 ? "94%" : "—"}
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2">
-              <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#b9e6cb]" />
+              <SlidersHorizontal className="h-4 w-4 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">QC today</div>
+                <div className="text-[11px] text-[#b3f6ff]">QC today</div>
                 <div className="text-base font-bold text-white">
                   {qcItems.filter((q) => q.status === "Passed today").length} runs
                 </div>
@@ -230,9 +230,9 @@ export function LabDashboardTab({
               onClick={() => onJump("home-collection")}
               className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-left transition hover:bg-white/14"
             >
-              <Home className="h-4 w-4 shrink-0 text-[#b9e6cb]" />
+              <Home className="h-4 w-4 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">Home visits</div>
+                <div className="text-[11px] text-[#b3f6ff]">Home visits</div>
                 <div className="text-base font-bold text-white">
                   {homeVisits.length}
                 </div>

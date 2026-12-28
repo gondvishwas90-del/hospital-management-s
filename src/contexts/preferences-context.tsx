@@ -315,7 +315,7 @@ export function PreferencesProvider({
     // Accent & contrast-safe foreground on accent
     const accentHex = /^#[0-9a-fA-F]{6}$/.test(appearance.accentHex)
       ? appearance.accentHex
-      : "#1d7347";
+      : "#00bcd5";
     root.style.setProperty("--fy-a", accentHex);
     root.style.setProperty("--fy-on-accent", getContrastTextHex(accentHex));
 

@@ -248,7 +248,7 @@ export function FullIpdRecordView({
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#cdeccf] text-sm font-bold text-[#131a15]">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#b3f6ff] text-sm font-bold text-[#002429]">
               {makeInitials(wardPatient.patientName)}
             </div>
             <div>

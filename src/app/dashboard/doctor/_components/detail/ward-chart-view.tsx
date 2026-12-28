@@ -123,7 +123,7 @@ export function WardChartView({
       {/* Patient Summary Card */}
       <div className="rounded-[20px] bg-card p-5 shadow-[var(--fy-shadow)]">
         <div className="flex flex-wrap items-center gap-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#cdeccf] text-sm font-bold text-[#131a15]">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#b3f6ff] text-sm font-bold text-[#002429]">
             {makeInitials(wardPatient.patientName)}
           </div>
           <div>

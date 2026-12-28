@@ -85,7 +85,7 @@ export function PatientsTab({
           onClick={() => onSelectPatient(p)}
           className="flex items-center gap-3 text-left"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#cdeccf] text-xs font-bold text-[#131a15]">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#b3f6ff] text-xs font-bold text-[#002429]">
             {p.initials}
           </div>
           <div>

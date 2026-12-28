@@ -90,7 +90,7 @@ export function KpiCard({
         <div
           className={cn(
             "mt-2 text-xs font-medium",
-            hero ? "text-[#b9e6cb]" : "text-[var(--fy-text)]"
+            hero ? "text-[#b3f6ff]" : "text-[var(--fy-text)]"
           )}
         >
           {sublabel}

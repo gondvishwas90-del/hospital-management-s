@@ -14,7 +14,7 @@
   - React `19.3.1` + TypeScript (`strict: true`, `@/*` → `./src/*`)
   - Tailwind CSS `4.3.3` + `shadcn/ui` (`components.json`) + `motion` + `lucide-react`
   - Visual Feedback (Dev-only): `agentation` (`3.1.2`) mounted in `src/components/providers/app-providers.tsx` with `endpoint="http://localhost:4747"` + `agentation-mcp` registered in Antigravity MCP config (`C:\Users\User\.gemini\config\mcp_config.json`)
-  - Visual Design System: **Fernly** (`src/components/ui/fernly-project-dashboard.tsx` + `src/app/globals.css` `--fy-a` accent tokens, Light/Dark modes)
+  - Visual Design System: **Fernly + Palette 2** (`#00BCD5` Aqua Cyan primary accent, `#B3F6FF` soft aqua highlights, `#EAF8FF` frost-ice canvas, `#002429` deep ocean teal ink/dark surface in `src/app/globals.css`, `hospital-config.ts`, `hms-context.tsx`, and `preferences-defaults.ts`)
   - Font: `Plus Jakarta Sans` + `Geist Mono`
 
 ---

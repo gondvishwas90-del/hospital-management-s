@@ -139,7 +139,7 @@ export function PharmacyDashboardTab({
       {/* Hero summary banner */}
       <div className="fy-hero relative overflow-hidden rounded-[20px] p-5">
         <div className="relative z-10 space-y-4">
-          <div className="text-xs font-medium text-[#b9e6cb]">
+          <div className="text-xs font-medium text-[#b3f6ff]">
             Today, {DISPLAY_DATE} &middot; {activeStore === "All" ? "All stores" : activeStore}
           </div>
 
@@ -149,9 +149,9 @@ export function PharmacyDashboardTab({
               onClick={() => onJump("today", { todayTab: "today-bills" })}
               className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-left transition hover:bg-white/14"
             >
-              <Banknote className="h-5 w-5 shrink-0 text-[#b9e6cb]" />
+              <Banknote className="h-5 w-5 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">Sales today</div>
+                <div className="text-[11px] text-[#b3f6ff]">Sales today</div>
                 <div className="text-lg font-bold text-white">
                   {money(summary.salesToday)}
                 </div>
@@ -163,9 +163,9 @@ export function PharmacyDashboardTab({
               onClick={() => onJump("today", { todayTab: "today-bills" })}
               className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-left transition hover:bg-white/14"
             >
-              <Receipt className="h-5 w-5 shrink-0 text-[#b9e6cb]" />
+              <Receipt className="h-5 w-5 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">Bills today</div>
+                <div className="text-[11px] text-[#b3f6ff]">Bills today</div>
                 <div className="text-lg font-bold text-white">
                   {summary.billsTodayCount}
                 </div>
@@ -177,9 +177,9 @@ export function PharmacyDashboardTab({
               onClick={() => onJump("today", { todayTab: "rx-queue" })}
               className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-left transition hover:bg-white/14"
             >
-              <ClipboardList className="h-5 w-5 shrink-0 text-[#b9e6cb]" />
+              <ClipboardList className="h-5 w-5 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">Prescriptions waiting</div>
+                <div className="text-[11px] text-[#b3f6ff]">Prescriptions waiting</div>
                 <div className="text-lg font-bold text-white">
                   {summary.rxWaitingCount}
                 </div>
@@ -191,9 +191,9 @@ export function PharmacyDashboardTab({
               onClick={() => onJump("today", { todayTab: "held" })}
               className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-left transition hover:bg-white/14"
             >
-              <PauseCircle className="h-5 w-5 shrink-0 text-[#b9e6cb]" />
+              <PauseCircle className="h-5 w-5 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">Held bills</div>
+                <div className="text-[11px] text-[#b3f6ff]">Held bills</div>
                 <div className="text-lg font-bold text-white">
                   {summary.heldCount}
                 </div>
@@ -205,9 +205,9 @@ export function PharmacyDashboardTab({
               onClick={() => onJump("today", { todayTab: "ward-indents" })}
               className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-left transition hover:bg-white/14"
             >
-              <BedDouble className="h-5 w-5 shrink-0 text-[#b9e6cb]" />
+              <BedDouble className="h-5 w-5 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">IPD indents waiting</div>
+                <div className="text-[11px] text-[#b3f6ff]">IPD indents waiting</div>
                 <div className="text-lg font-bold text-white">
                   {summary.indentsWaitingCount}
                 </div>
@@ -215,9 +215,9 @@ export function PharmacyDashboardTab({
             </button>
 
             <div className="flex items-center gap-3 rounded-xl bg-white/8 px-3 py-2 text-left">
-              <TrendingUp className="h-5 w-5 shrink-0 text-[#b9e6cb]" />
+              <TrendingUp className="h-5 w-5 shrink-0 text-[#b3f6ff]" />
               <div>
-                <div className="text-[11px] text-[#b9e6cb]">Margin today</div>
+                <div className="text-[11px] text-[#b3f6ff]">Margin today</div>
                 <div className="text-lg font-bold text-white">
                   {money(summary.marginToday)}
                 </div>

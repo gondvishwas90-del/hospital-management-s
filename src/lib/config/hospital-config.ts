@@ -56,6 +56,6 @@ export const DEFAULT_HOSPITAL_CONFIG: HospitalConfig = {
   opdEndHour: 20,
   opdSlotMinutes: 15,
   defaultTheme: "light",
-  defaultAccent: "#1d7347",
+  defaultAccent: "#00bcd5",
   defaultLocale: "en",
 };

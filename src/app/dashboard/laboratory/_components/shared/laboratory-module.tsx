@@ -197,7 +197,7 @@ function LaboratoryWorkspaceContent() {
           aria-live="polite"
           className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full fy-primary px-5 py-2.5 text-xs font-semibold shadow-[var(--fy-pop)]"
         >
-          <CheckCircle2 className="h-4 w-4 text-[#cdeedb]" />
+          <CheckCircle2 className="h-4 w-4 text-[#b3f6ff]" />
           <span>{toastMessage}</span>
         </div>
       )}

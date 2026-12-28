@@ -143,7 +143,7 @@ export function BillingDashboardTab({
 
       {/* Hero Today Banner */}
       <div className="fy-hero relative overflow-hidden rounded-[22px] p-5 text-white">
-        <div className="text-xs font-semibold uppercase tracking-wider text-[#b9e6cb]">
+        <div className="text-xs font-semibold uppercase tracking-wider text-[#b3f6ff]">
           Today, {DISPLAY_DATE}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

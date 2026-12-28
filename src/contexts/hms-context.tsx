@@ -87,9 +87,10 @@ import type {
 export type { ThemeMode };
 
 export const HMS_ACCENTS = [
-  { id: "#1d7347", label: "Forest" },
-  { id: "#1f4fa8", label: "Ocean" },
+  { id: "#00bcd5", label: "Aqua Cyan" },
   { id: "#0f766e", label: "Teal" },
+  { id: "#1f4fa8", label: "Ocean" },
+  { id: "#1d7347", label: "Forest" },
   { id: "#b1491d", label: "Ember" },
   { id: "#6d28d9", label: "Violet" },
   { id: "#be123c", label: "Rose" },

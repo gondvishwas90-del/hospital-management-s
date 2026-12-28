@@ -171,11 +171,11 @@ export function PharmacyReportsTab({
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div>
-              <div className="text-[10px] font-bold uppercase tracking-wider text-[#b9e6cb]">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-[#b3f6ff]">
                 {selectedReport.section}
               </div>
               <h1 className="text-xl font-bold">{selectedReport.title}</h1>
-              <p className="text-xs text-[#d6f5e3]">{selectedReport.description}</p>
+              <p className="text-xs text-[#eaf8ff]">{selectedReport.description}</p>
             </div>
           </div>
 
